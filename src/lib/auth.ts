@@ -1,0 +1,86 @@
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import bcrypt from "bcryptjs";
+import { prisma } from "./db";
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  providers: [
+    Credentials({
+      name: "credentials",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        if (!credentials?.email || !credentials?.password) return null;
+
+        const user = await prisma.user.findUnique({
+          where: { email: credentials.email as string },
+        });
+
+        if (!user) return null;
+        if (!user.emailVerified) {
+          throw new Error("EMAIL_NOT_VERIFIED");
+        }
+
+        const passwordMatch = await bcrypt.compare(
+          credentials.password as string,
+          user.password
+        );
+
+        if (!passwordMatch) return null;
+
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          accountNumber: user.accountNumber,
+          isRestricted: user.isRestricted,
+          isSuspended: user.isSuspended,
+          balance: user.balance,
+        };
+      },
+    }),
+  ],
+  session: {
+    strategy: "jwt",
+    maxAge: 480,
+  },
+  callbacks: {
+    async jwt({ token, user, trigger, session }) {
+      if (user) {
+        token.id = user.id ?? "";
+        token.role = user.role;
+        token.accountNumber = user.accountNumber;
+        token.isRestricted = user.isRestricted;
+        token.isSuspended = user.isSuspended;
+        token.balance = user.balance;
+      }
+      if (trigger === "update" && session) {
+        token.name = session.name ?? token.name;
+        token.email = session.email ?? token.email;
+        token.role = session.role ?? token.role;
+        token.isRestricted = session.isRestricted ?? token.isRestricted;
+        token.isSuspended = session.isSuspended ?? token.isSuspended;
+        token.balance = session.balance ?? token.balance;
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (token) {
+        session.user.id = token.id;
+        session.user.role = token.role;
+        session.user.accountNumber = token.accountNumber;
+        session.user.isRestricted = token.isRestricted;
+        session.user.isSuspended = token.isSuspended;
+        session.user.balance = token.balance;
+      }
+      return session;
+    },
+  },
+  pages: {
+    signIn: "/login",
+    error: "/login",
+  },
+});

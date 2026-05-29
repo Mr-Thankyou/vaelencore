@@ -1,36 +1,119 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VaelenCore — Digital Banking Platform
 
-## Getting Started
+> **⚠️ ACADEMIC DISCLAIMER**: This is an academic final year project simulating a banking interface. It is **not** a real financial service. No real money or financial transactions are processed.
 
-First, run the development server:
+## Overview
 
+VaelenCore is a production-grade banking web application built as a final year academic project. It simulates a real bank app with features including user authentication, fund transfers, transaction history, admin management, and more.
+
+## Tech Stack
+
+- **Framework**: Next.js 14 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS + shadcn/ui
+- **Database**: MongoDB Atlas (via Prisma ORM)
+- **Authentication**: NextAuth.js v5 (JWT sessions)
+- **Email**: Resend
+- **PDF/Image**: jsPDF + html2canvas
+- **Validation**: Zod + React Hook Form
+
+## Features
+
+### User Features
+- Email verification on signup
+- Secure login with 8-minute session timeout
+- Inactivity logout with 1-minute warning
+- Fund transfers with OTP + PIN verification
+- Saved beneficiaries (skip OTP for trusted recipients)
+- Transaction history with receipt download (PDF/Image)
+- Profile management with picture upload
+- Password & PIN change
+
+### Admin Features
+- User management with full edit capabilities
+- Generate realistic transaction history for users
+- Manage acceptable accounts and banks
+- Set per-user and global transaction limits
+- Suspend/restrict user accounts
+
+### Security
+- bcrypt password & PIN hashing (12 rounds)
+- OTP tokens expire after 10 minutes
+- Transaction PIN required for all transfers
+- Session expires after 8 minutes of inactivity
+- Transaction limit violation auto-restriction
+
+## Quick Start
+
+### 1. Prerequisites
+- Node.js 18+
+- MongoDB Atlas account
+- Resend account (for emails)
+
+### 2. Clone & Install
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd vaelencore
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. Environment Variables
+Copy `.env.local` and fill in your values:
+```env
+DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/vaelencore"
+NEXTAUTH_SECRET="your-random-secret-here"
+NEXTAUTH_URL="http://localhost:3000"
+RESEND_API_KEY="re_..."
+EMAIL_FROM="noreply@yourdomain.com"
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 4. Database Setup
+```bash
+# Push schema to MongoDB
+npx prisma db push
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Seed initial data (banks, accounts, admin user)
+npm run db:seed
+```
 
-## Learn More
+**Default admin credentials** (after seeding):
+- Email: `admin@vaelencore.com`
+- Password: `Admin@123456`
 
-To learn more about Next.js, take a look at the following resources:
+### 5. Run Development Server
+```bash
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project Structure
+```
+src/
+  app/
+    (public)/          — Landing page
+    (auth)/            — Login, Register, Verify, Reset Password
+    (dashboard)/       — User banking dashboard
+    (admin)/           — Admin management panel
+    api/               — API routes
+  components/
+    layout/            — Navbar, Sidebar
+    auth/              — Profile client
+    transactions/      — Transaction table, receipt download
+    transfer/          — Transfer form, beneficiaries
+    admin/             — Admin user/settings management
+    shared/            — Theme toggle, loading states
+    ui/                — shadcn/ui components
+  lib/                 — Prisma, auth, email, utils
+  actions/             — Server actions
+  validations/         — Zod schemas
+  hooks/               — useInactivity, useSession
+  types/               — TypeScript type definitions
+```
 
-## Deploy on Vercel
+## License
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Academic use only. Not for commercial or financial use.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+*VaelenCore — Final Year Project | © 2026*

@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String        @id @default(auto()) @map("_id") @db.ObjectId
+  name                String
+  email               String        @unique
+  password            String
+  role                String        @default("user")
+  emailVerified       Boolean       @default(false)
+  verificationToken   String?
+  resetPasswordToken  String?
+  resetPasswordExpiry DateTime?
+  profileImage        String?
+  phone               String?
+  address             String?
+  accountNumber       String        @unique
+  balance             Float         @default(0)
+  pin                 String?
+  isRestricted        Boolean       @default(false)
+  isSuspended         Boolean       @default(false)
+  transactionLimit    Float         @default(10000)
+  beneficiaries       Beneficiary[]
+  transactions        Transaction[]
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+}
+
+model Transaction {
+  id                      String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId                  String   @db.ObjectId
+  user                    User     @relation(fields: [userId], references: [id])
+  transactionId           String   @unique
+  date                    DateTime
+  transactionType         String
+  status                  String
+  amount                  Float
+  sender                  String?
+  receiver                String?
+  referenceCode           String
+  accountNumber           String
+  location                String
+  balanceAfterTransaction Float
+  isGenerated             Boolean  @default(false)
+  createdAt               DateTime @default(now())
+}
+
+model Beneficiary {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId        String   @db.ObjectId
+  user          User     @relation(fields: [userId], references: [id])
+  name          String
+  accountNumber String
+  bankName      String
+  createdAt     DateTime @default(now())
+}
+
+model AcceptableAccount {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  accountNumber String   @unique
+  ownerName     String
+  bankName      String
+  createdAt     DateTime @default(now())
+}
+
+model AcceptableBank {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String   @unique
+  createdAt DateTime @default(now())
+}
+
+model AppSettings {
+  id                    String @id @default(auto()) @map("_id") @db.ObjectId
+  defaultTransactionLimit Float @default(10000)
+}

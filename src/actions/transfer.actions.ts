@@ -1,0 +1,167 @@
+"use server";
+
+import { prisma } from "@/lib/db";
+import { generateReferenceCode, generateTransactionId } from "@/lib/utils";
+import { sendTransactionOTP } from "@/lib/email";
+import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
+
+// OTP storage (in production use Redis or similar)
+const otpStore = new Map<string, { otp: string; expiry: Date }>();
+
+export async function lookupAccount(accountNumber: string) {
+  // Check internal users
+  const user = await prisma.user.findUnique({
+    where: { accountNumber },
+    select: { name: true, accountNumber: true },
+  });
+  if (user) return { name: user.name, found: true, type: "internal" };
+
+  // Check acceptable accounts
+  const acceptable = await prisma.acceptableAccount.findUnique({
+    where: { accountNumber },
+    select: { ownerName: true, bankName: true },
+  });
+  if (acceptable)
+    return { name: acceptable.ownerName, found: true, type: "acceptable", bankName: acceptable.bankName };
+
+  return { name: null, found: false, type: null };
+}
+
+export async function getAcceptableBanks() {
+  return prisma.acceptableBank.findMany({ orderBy: { name: "asc" } });
+}
+
+export async function sendTransferOTP(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) return { error: "User not found." };
+
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+  otpStore.set(userId, { otp, expiry });
+  await sendTransactionOTP(user.email, user.name, otp);
+
+  return { success: true };
+}
+
+export async function verifyTransferOTP(userId: string, otp: string) {
+  const stored = otpStore.get(userId);
+  if (!stored) return { error: "No OTP found. Please request a new code." };
+  if (new Date() > stored.expiry)
+    return { error: "OTP has expired. Please request a new code." };
+  if (stored.otp !== otp) return { error: "Invalid OTP code." };
+
+  otpStore.delete(userId);
+  return { success: true };
+}
+
+export async function executeTransfer(params: {
+  senderId: string;
+  recipientAccountNumber: string;
+  recipientName: string;
+  bankName: string;
+  amount: number;
+  narration?: string;
+}) {
+  const { senderId, recipientAccountNumber, recipientName, bankName, amount, narration } = params;
+
+  const sender = await prisma.user.findUnique({ where: { id: senderId } });
+  if (!sender) return { error: "Sender not found." };
+  if (sender.isRestricted) return { error: "RESTRICTED" };
+  if (sender.isSuspended) return { error: "SUSPENDED" };
+  if (sender.balance < amount) return { error: "Insufficient funds." };
+
+  // Check transaction limit
+  if (amount > sender.transactionLimit) {
+    await prisma.user.update({
+      where: { id: senderId },
+      data: { isRestricted: true },
+    });
+    return { error: "RESTRICTED" };
+  }
+
+  const referenceCode = generateReferenceCode();
+  const transactionId = generateTransactionId();
+  const location = "Online Banking";
+
+  // Check if recipient is internal user
+  const recipientUser = await prisma.user.findUnique({
+    where: { accountNumber: recipientAccountNumber },
+  });
+
+  // Check if recipient is acceptable account
+  const acceptableAccount = !recipientUser
+    ? await prisma.acceptableAccount.findUnique({
+        where: { accountNumber: recipientAccountNumber },
+      })
+    : null;
+
+  if (!recipientUser && !acceptableAccount) {
+    return { error: "Account not found. Please check the account number and try again." };
+  }
+
+  if (acceptableAccount && acceptableAccount.bankName !== bankName) {
+    return { error: `This account belongs to ${acceptableAccount.bankName}. Please select the correct bank.` };
+  }
+
+  // Debit sender
+  const senderNewBalance = sender.balance - amount;
+  await prisma.user.update({
+    where: { id: senderId },
+    data: { balance: senderNewBalance },
+  });
+
+  // Save sender's transaction
+  const senderTx = await prisma.transaction.create({
+    data: {
+      userId: senderId,
+      transactionId,
+      date: new Date(),
+      transactionType: bankName.toLowerCase().includes("wire") ? "Wire Transfer" : "Mobile Transfer",
+      status: "Debit",
+      amount,
+      sender: sender.name,
+      receiver: recipientName,
+      referenceCode,
+      accountNumber: recipientAccountNumber,
+      location,
+      balanceAfterTransaction: senderNewBalance,
+      isGenerated: false,
+    },
+  });
+
+  // Credit internal recipient if found
+  if (recipientUser) {
+    const recipientNewBalance = recipientUser.balance + amount;
+    await prisma.user.update({
+      where: { id: recipientUser.id },
+      data: { balance: recipientNewBalance },
+    });
+
+    await prisma.transaction.create({
+      data: {
+        userId: recipientUser.id,
+        transactionId: generateTransactionId(),
+        date: new Date(),
+        transactionType: "Mobile Transfer",
+        status: "Credit",
+        amount,
+        sender: sender.name,
+        receiver: recipientUser.name,
+        referenceCode,
+        accountNumber: sender.accountNumber,
+        location,
+        balanceAfterTransaction: recipientNewBalance,
+        isGenerated: false,
+      },
+    });
+  }
+
+  return {
+    success: true,
+    transaction: senderTx,
+    referenceCode,
+    newBalance: senderNewBalance,
+  };
+}

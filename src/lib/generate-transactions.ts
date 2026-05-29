@@ -1,0 +1,143 @@
+import { prisma } from "./db";
+import { generateReferenceCode, generateTransactionId } from "./utils";
+
+const REALISTIC_NAMES = [
+  "James Wilson", "Emily Johnson", "Michael Brown", "Sarah Davis",
+  "Robert Miller", "Jennifer Garcia", "William Martinez", "Linda Anderson",
+  "David Taylor", "Patricia Thomas", "Richard Jackson", "Barbara White",
+  "Joseph Harris", "Susan Martinez", "Thomas Robinson", "Jessica Lewis",
+  "Charles Lee", "Karen Walker", "Christopher Hall", "Nancy Allen",
+  "Ahmed Al-Hassan", "Fatima Al-Zahra", "Mohammed Ibrahim", "Aisha Okonkwo",
+  "Omar Abdullah", "Layla Al-Rashid", "Khalid Al-Mansouri", "Zainab Hassan",
+  "Yusuf Al-Farsi", "Maryam Al-Qasim", "Kwame Mensah", "Amara Diallo",
+  "Chukwuemeka Obi", "Ngozi Adeyemi", "Kofi Asante", "Abena Boateng",
+  "Oluwaseun Adeleke", "Chidinma Okafor", "Emeka Nwosu", "Adaeze Eze",
+  "Hiroshi Tanaka", "Yuki Nakamura", "Kenji Yamamoto", "Sakura Ito",
+  "Wei Zhang", "Mei Li", "Jian Wang", "Ling Chen", "Feng Liu", "Xiao Yang",
+  "Raj Patel", "Priya Sharma", "Vikram Singh", "Ananya Gupta",
+  "Arjun Nair", "Divya Krishnan", "Sanjay Mehta", "Pooja Reddy",
+  "Carlos Rodriguez", "Maria Gonzalez", "Juan Lopez", "Ana Martinez",
+  "Pedro Fernandez", "Isabella Sousa", "Diego Ramirez", "Valentina Torres",
+  "Luca Rossi", "Sofia Romano", "Marco Conti", "Giulia Ferrara",
+  "Alexander Petrov", "Natasha Ivanova", "Dmitri Volkov", "Elena Sokolova",
+  "Jean-Pierre Dubois", "Marie Lefebvre", "Pierre Martin", "Sophie Bernard",
+  "Hans Mueller", "Ingrid Schmidt", "Klaus Wagner", "Anna Becker",
+  "Oluwafemi Adebayo", "Chiamaka Okonkwo", "Babatunde Fashola", "Folake Adesanya",
+  "Sipho Dlamini", "Thandi Mokoena", "Bongani Nkosi", "Zanele Mthembu",
+  "Hassan Yusuf", "Amina Warsame", "Abdullahi Ahmed", "Hodan Ibrahim",
+  "Park Ji-Hoon", "Kim Min-Ji", "Lee Seo-Yeon", "Choi Jae-Won",
+  "Tariq Al-Amin", "Nadia Khalil", "Samir Haddad", "Leila Benali",
+  "Ravi Kumar", "Sunita Nair", "Arun Pillai", "Meena Krishnaswamy",
+  "Bjorn Larsen", "Astrid Nilsson", "Erik Andersson", "Sigrid Johansson",
+];
+
+const LOCATIONS = [
+  "United States", "United Kingdom", "Canada", "Australia", "Germany",
+  "France", "Japan", "China", "India", "Brazil", "Nigeria", "South Africa",
+  "Kenya", "Ghana", "Egypt", "Saudi Arabia", "UAE", "Kuwait", "Qatar",
+  "Singapore", "Malaysia", "Indonesia", "Philippines", "South Korea",
+  "Mexico", "Argentina", "Colombia", "Chile", "Peru", "Venezuela",
+  "Italy", "Spain", "Portugal", "Netherlands", "Belgium", "Sweden",
+  "Norway", "Denmark", "Finland", "Poland", "Russia", "Ukraine",
+  "Turkey", "Iran", "Pakistan", "Bangladesh", "Sri Lanka", "Nepal",
+  "Vietnam", "Thailand", "New Zealand",
+];
+
+const TRANSACTION_TYPES = [
+  "Bank Withdrawal",
+  "Bank Deposit",
+  "Mobile Transfer",
+  "Wire Transfer",
+];
+
+function randomInt(min: number, max: number): number {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function randomChoice<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function randomDate(start: Date, end: Date): Date {
+  return new Date(
+    start.getTime() + Math.random() * (end.getTime() - start.getTime())
+  );
+}
+
+function randomAccountNumber(): string {
+  return Math.floor(10000000 + Math.random() * 90000000).toString();
+}
+
+export async function generateTransactionHistory(params: {
+  userId: string;
+  startDate: Date;
+  endDate: Date;
+  count: number;
+  minAmount: number;
+  maxAmount: number;
+  types: string[];
+  startingBalance: number;
+}) {
+  const {
+    userId,
+    startDate,
+    endDate,
+    count,
+    minAmount,
+    maxAmount,
+    types,
+    startingBalance,
+  } = params;
+
+  // Delete only generated transactions
+  await prisma.transaction.deleteMany({
+    where: { userId, isGenerated: true },
+  });
+
+  const transactions = [];
+  let balance = startingBalance;
+
+  // Generate dates spread across the range
+  const dates = Array.from({ length: count }, () =>
+    randomDate(startDate, endDate)
+  ).sort((a, b) => a.getTime() - b.getTime());
+
+  for (let i = 0; i < count; i++) {
+    const type = randomChoice(types.length > 0 ? types : TRANSACTION_TYPES);
+    const amount = parseFloat(
+      (Math.random() * (maxAmount - minAmount) + minAmount).toFixed(2)
+    );
+    const isCredit = Math.random() > 0.5;
+    const status = isCredit ? "Credit" : "Debit";
+
+    if (isCredit) {
+      balance += amount;
+    } else {
+      balance -= amount;
+      if (balance < 0) balance = 0;
+    }
+
+    const sender = isCredit ? randomChoice(REALISTIC_NAMES) : null;
+    const receiver = !isCredit ? randomChoice(REALISTIC_NAMES) : null;
+
+    transactions.push({
+      userId,
+      transactionId: generateTransactionId() + `-GEN-${i}`,
+      date: dates[i],
+      transactionType: type,
+      status,
+      amount,
+      sender,
+      receiver,
+      referenceCode: generateReferenceCode(),
+      accountNumber: randomAccountNumber(),
+      location: randomChoice(LOCATIONS),
+      balanceAfterTransaction: parseFloat(balance.toFixed(2)),
+      isGenerated: true,
+    });
+  }
+
+  await prisma.transaction.createMany({ data: transactions });
+
+  return transactions.length;
+}
