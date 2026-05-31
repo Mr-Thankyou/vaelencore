@@ -78,6 +78,11 @@ export async function adminGenerateTransactions(data: GenerateTransactionsInput)
   return { success: true, count };
 }
 
+export async function deleteTransaction(transactionId: string) {
+  await prisma.transaction.delete({ where: { id: transactionId } });
+  return { success: true };
+}
+
 export async function getAcceptableAccounts() {
   return prisma.acceptableAccount.findMany({ orderBy: { createdAt: "desc" } });
 }

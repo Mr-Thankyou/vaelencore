@@ -7,17 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DownloadReceiptButton } from "./DownloadReceiptButton";
-import { ArrowDownLeft, ArrowUpRight, Search, Filter } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Search, Filter, Trash2 } from "lucide-react";
 import type { TransactionData } from "@/types";
 
 interface Props {
   transactions: TransactionData[];
+  onDelete?: (id: string) => Promise<void>;
 }
 
-export function TransactionTable({ transactions }: Props) {
+export function TransactionTable({ transactions, onDelete }: Props) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "Credit" | "Debit">("all");
   const [displayed, setDisplayed] = useState(30);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const filtered = transactions.filter((tx) => {
     const matchesSearch =
@@ -32,6 +35,17 @@ export function TransactionTable({ transactions }: Props) {
   });
 
   const visible = filtered.slice(0, displayed);
+
+  const handleDelete = async (id: string) => {
+    if (!onDelete) return;
+    setDeletingId(id);
+    try {
+      await onDelete(id);
+    } finally {
+      setDeletingId(null);
+      setConfirmingId(null);
+    }
+  };
 
   return (
     <Card>
@@ -87,6 +101,7 @@ export function TransactionTable({ transactions }: Props) {
                     <th className="text-right py-3 font-medium">Balance</th>
                     <th className="text-center py-3 font-medium">Status</th>
                     <th className="text-center py-3 font-medium">Receipt</th>
+                    {onDelete && <th className="text-center py-3 font-medium">Delete</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -112,6 +127,40 @@ export function TransactionTable({ transactions }: Props) {
                       <td className="py-3 text-center">
                         <DownloadReceiptButton transaction={tx} />
                       </td>
+                      {onDelete && (
+                        <td className="py-3 text-center">
+                          {confirmingId === tx.id ? (
+                            <div className="flex items-center gap-1 justify-center">
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                className="h-6 px-2 text-xs"
+                                disabled={deletingId === tx.id}
+                                onClick={() => handleDelete(tx.id)}
+                              >
+                                {deletingId === tx.id ? "…" : "Confirm"}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 px-2 text-xs"
+                                onClick={() => setConfirmingId(null)}
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7 text-gray-400 hover:text-red-500"
+                              onClick={() => setConfirmingId(tx.id)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -148,7 +197,36 @@ export function TransactionTable({ transactions }: Props) {
                   </div>
                   <div className="text-xs text-gray-500 flex items-center justify-between mt-2">
                     <span>Ref: {tx.referenceCode}</span>
-                    <DownloadReceiptButton transaction={tx} />
+                    <div className="flex items-center gap-1">
+                      <DownloadReceiptButton transaction={tx} />
+                      {onDelete && (
+                        confirmingId === tx.id ? (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              className="h-6 px-2 text-xs"
+                              disabled={deletingId === tx.id}
+                              onClick={() => handleDelete(tx.id)}
+                            >
+                              {deletingId === tx.id ? "…" : "Confirm"}
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setConfirmingId(null)}>
+                              Cancel
+                            </Button>
+                          </>
+                        ) : (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7 text-gray-400 hover:text-red-500"
+                            onClick={() => setConfirmingId(tx.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}

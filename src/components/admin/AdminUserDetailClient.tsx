@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Save, Wand2, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { Loader2, Save, Wand2 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { TransactionTable } from "@/components/transactions/TransactionTable";
 import type { TransactionData } from "@/types";
@@ -38,6 +38,7 @@ export function AdminUserDetailClient({ user }: { user: User }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [transactions, setTransactions] = useState<TransactionData[]>(user.transactions);
 
   // Edit form state
   const [form, setForm] = useState({
@@ -112,6 +113,17 @@ export function AdminUserDetailClient({ user }: { user: User }) {
     }
   };
 
+  const handleDeleteTransaction = async (id: string) => {
+    const res = await fetch(`/api/admin/transactions/${id}`, { method: "DELETE" });
+    const result = await res.json();
+    if (result.error) {
+      toast.error(result.error);
+    } else {
+      setTransactions((prev) => prev.filter((tx) => tx.id !== id));
+      toast.success("Transaction deleted.");
+    }
+  };
+
   const toggleType = (type: string) => {
     setGenForm((prev) => ({
       ...prev,
@@ -125,7 +137,7 @@ export function AdminUserDetailClient({ user }: { user: User }) {
     <Tabs defaultValue="edit">
       <TabsList className="grid grid-cols-4">
         <TabsTrigger value="edit">Edit</TabsTrigger>
-        <TabsTrigger value="transactions">Transactions ({user.transactions.length})</TabsTrigger>
+        <TabsTrigger value="transactions">Transactions ({transactions.length})</TabsTrigger>
         <TabsTrigger value="generate">Generate</TabsTrigger>
         <TabsTrigger value="beneficiaries">Beneficiaries</TabsTrigger>
       </TabsList>
@@ -215,7 +227,7 @@ export function AdminUserDetailClient({ user }: { user: User }) {
 
       {/* Transactions Tab */}
       <TabsContent value="transactions">
-        <TransactionTable transactions={user.transactions} />
+        <TransactionTable transactions={transactions} onDelete={handleDeleteTransaction} />
       </TabsContent>
 
       {/* Generate Tab */}
