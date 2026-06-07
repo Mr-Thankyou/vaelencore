@@ -133,18 +133,13 @@ export default function HomePage() {
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className="hidden sm:flex"
-            >
+            <Button asChild variant="ghost" size="sm" className="">
               <Link href="/login">Login</Link>
             </Button>
             <Button
               asChild
               size="sm"
-              className="bg-[#0F2D5E] hover:bg-[#0a1f42]"
+              className="bg-[#0F2D5E] hover:bg-[#0a1f42] hidden sm:flex"
             >
               <Link href="/register">Get Started</Link>
             </Button>

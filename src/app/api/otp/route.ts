@@ -11,7 +11,10 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
 
   if (body.action === "send") {
-    const result = await sendTransferOTP(session.user.id);
+    const transfer = body.bankName && body.accountNumber && body.receiverName && body.amount
+      ? { bankName: body.bankName, accountNumber: body.accountNumber, receiverName: body.receiverName, amount: body.amount }
+      : undefined;
+    const result = await sendTransferOTP(session.user.id, transfer);
     return NextResponse.json(result);
   }
 

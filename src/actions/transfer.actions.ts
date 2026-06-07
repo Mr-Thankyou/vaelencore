@@ -32,15 +32,18 @@ export async function getAcceptableBanks() {
   return prisma.acceptableBank.findMany({ orderBy: { name: "asc" } });
 }
 
-export async function sendTransferOTP(userId: string) {
+export async function sendTransferOTP(
+  userId: string,
+  transfer?: { bankName: string; accountNumber: string; receiverName: string; amount: string }
+) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) return { error: "User not found." };
 
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+  const expiry = new Date(Date.now() + 10 * 60 * 1000);
 
   otpStore.set(userId, { otp, expiry });
-  await sendTransactionOTP(user.email, user.name, otp);
+  await sendTransactionOTP(user.email, user.name, otp, transfer);
 
   return { success: true };
 }

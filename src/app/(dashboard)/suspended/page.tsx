@@ -17,25 +17,37 @@ export default async function SuspendedPage() {
           </div>
 
           <div>
-            <h1 className="text-xl font-bold text-red-700 dark:text-red-300">Account Suspended</h1>
-            <p className="text-gray-500 text-sm mt-1">Your account has been temporarily suspended</p>
+            <h1 className="text-xl font-bold text-red-700 dark:text-red-300">
+              Account Suspended
+            </h1>
+            <p className="text-gray-500 text-sm mt-1">
+              Your account has been temporarily suspended
+            </p>
           </div>
 
           <div className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-lg p-5 text-left space-y-3">
             <p className="text-sm font-medium">Dear Valued Customer,</p>
             <p className="text-sm text-gray-600 dark:text-gray-300">
-              This transaction cannot be completed because your account is currently under suspension.
+              This transaction cannot be completed because your account is
+              currently under suspension.
             </p>
             <p className="text-sm text-gray-600 dark:text-gray-300">
-              Please visit the nearest VaelenCore branch or contact our customer care team to resolve this issue.
+              Please visit the nearest VaelenCore branch or contact our customer
+              care team to resolve this issue.
             </p>
             <p className="text-sm">
-              Email: <a href="mailto:support@vaelencore.com" className="text-[#1D9E75] hover:underline">support@vaelencore.com</a>
+              Email:{" "}
+              <a
+                href="mailto:vaelencore.support@gmail.com"
+                className="text-[#1D9E75] hover:underline"
+              >
+                vaelencore.support@gmail.com
+              </a>
             </p>
           </div>
 
           <Button asChild className="bg-red-600 hover:bg-red-700 text-white">
-            <a href="mailto:support@vaelencore.com">
+            <a href="mailto:vaelencore.support@gmail.com">
               <Mail className="mr-2 h-4 w-4" />
               Email Us
             </a>

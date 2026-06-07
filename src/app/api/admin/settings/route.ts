@@ -26,8 +26,10 @@ export async function GET(req: NextRequest) {
 
   const type = req.nextUrl.searchParams.get("type");
 
-  if (type === "accounts") return NextResponse.json(await getAcceptableAccounts());
-  if (type === "banks") return NextResponse.json(await getAcceptableBanksAdmin());
+  if (type === "accounts")
+    return NextResponse.json(await getAcceptableAccounts());
+  if (type === "banks")
+    return NextResponse.json(await getAcceptableBanksAdmin());
   if (type === "settings") return NextResponse.json(await getAppSettings());
 
   return NextResponse.json({ error: "Invalid type" }, { status: 400 });
@@ -40,9 +42,16 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
 
-  if (body.type === "account") return NextResponse.json(await addAcceptableAccount(body));
-  if (body.type === "bank") return NextResponse.json(await addAcceptableBank(body.name));
-  if (body.type === "settings") return NextResponse.json(await updateAppSettings(body.defaultTransactionLimit));
+  if (body.type === "account") {
+    const { type, ...accountData } = body;
+    return NextResponse.json(await addAcceptableAccount(accountData));
+  }
+  if (body.type === "bank")
+    return NextResponse.json(await addAcceptableBank(body.name));
+  if (body.type === "settings")
+    return NextResponse.json(
+      await updateAppSettings(body.defaultTransactionLimit),
+    );
 
   return NextResponse.json({ error: "Invalid type" }, { status: 400 });
 }
@@ -54,8 +63,12 @@ export async function PATCH(req: NextRequest) {
 
   const body = await req.json();
 
-  if (body.type === "account") return NextResponse.json(await updateAcceptableAccount(body.id, body));
-  if (body.type === "bank") return NextResponse.json(await updateAcceptableBank(body.id, body.name));
+  if (body.type === "account") {
+    const { type, id, ...accountData } = body;
+    return NextResponse.json(await updateAcceptableAccount(id, accountData));
+  }
+  if (body.type === "bank")
+    return NextResponse.json(await updateAcceptableBank(body.id, body.name));
 
   return NextResponse.json({ error: "Invalid type" }, { status: 400 });
 }
@@ -67,8 +80,10 @@ export async function DELETE(req: NextRequest) {
 
   const body = await req.json();
 
-  if (body.type === "account") return NextResponse.json(await deleteAcceptableAccount(body.id));
-  if (body.type === "bank") return NextResponse.json(await deleteAcceptableBank(body.id));
+  if (body.type === "account")
+    return NextResponse.json(await deleteAcceptableAccount(body.id));
+  if (body.type === "bank")
+    return NextResponse.json(await deleteAcceptableBank(body.id));
 
   return NextResponse.json({ error: "Invalid type" }, { status: 400 });
 }

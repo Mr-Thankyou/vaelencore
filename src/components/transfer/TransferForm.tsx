@@ -115,7 +115,13 @@ export function TransferForm({ userId, userPin, balance }: Props) {
       const res = await fetch("/api/otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "send" }),
+        body: JSON.stringify({
+          action: "send",
+          bankName: data.bankName,
+          accountNumber: data.accountNumber,
+          receiverName: data.receiverName,
+          amount: formatCurrency(data.amount),
+        }),
       });
       const result = await res.json();
       if (result.error) {
