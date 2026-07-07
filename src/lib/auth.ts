@@ -1,7 +1,15 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "./db";
+
+class EmailNotVerifiedError extends CredentialsSignin {
+  code = "EMAIL_NOT_VERIFIED";
+}
+
+class LoginRestrictedError extends CredentialsSignin {
+  code = "LOGIN_RESTRICTED";
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
@@ -20,15 +28,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         if (!user) return null;
         if (!user.emailVerified) {
-          throw new Error("EMAIL_NOT_VERIFIED");
+          throw new EmailNotVerifiedError();
         }
 
         const passwordMatch = await bcrypt.compare(
           credentials.password as string,
-          user.password
+          user.password,
         );
 
         if (!passwordMatch) return null;
+
+        if (user.isLoginRestricted) {
+          throw new LoginRestrictedError();
+        }
 
         return {
           id: user.id,
@@ -38,6 +50,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           accountNumber: user.accountNumber,
           isRestricted: user.isRestricted,
           isSuspended: user.isSuspended,
+          isLoginRestricted: user.isLoginRestricted,
           balance: user.balance,
         };
       },
@@ -55,6 +68,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.accountNumber = user.accountNumber;
         token.isRestricted = user.isRestricted;
         token.isSuspended = user.isSuspended;
+        token.isLoginRestricted = user.isLoginRestricted;
         token.balance = user.balance;
       }
       if (trigger === "update" && session) {
@@ -63,6 +77,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = session.role ?? token.role;
         token.isRestricted = session.isRestricted ?? token.isRestricted;
         token.isSuspended = session.isSuspended ?? token.isSuspended;
+        token.isLoginRestricted =
+          session.isLoginRestricted ?? token.isLoginRestricted;
         token.balance = session.balance ?? token.balance;
       }
       return token;
@@ -74,6 +90,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.accountNumber = token.accountNumber;
         session.user.isRestricted = token.isRestricted;
         session.user.isSuspended = token.isSuspended;
+        session.user.isLoginRestricted = token.isLoginRestricted;
         session.user.balance = token.balance;
       }
       return session;

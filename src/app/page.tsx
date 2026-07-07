@@ -133,7 +133,7 @@ export default function HomePage() {
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <Button asChild variant="ghost" size="sm" className="">
+            <Button asChild variant="ghost" size="sm">
               <Link href="/login">Login</Link>
             </Button>
             <Button

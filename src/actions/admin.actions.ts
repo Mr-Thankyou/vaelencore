@@ -3,7 +3,10 @@
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { generateTransactionHistory } from "@/lib/generate-transactions";
-import type { EditUserInput, GenerateTransactionsInput } from "@/validations/admin.schema";
+import type {
+  EditUserInput,
+  GenerateTransactionsInput,
+} from "@/validations/admin.schema";
 
 export async function getAllUsers() {
   return prisma.user.findMany({
@@ -46,6 +49,7 @@ export async function updateUser(userId: string, data: EditUserInput) {
     transactionLimit: data.transactionLimit,
     isRestricted: data.isRestricted,
     isSuspended: data.isSuspended,
+    isLoginRestricted: data.isLoginRestricted,
   };
 
   if (data.password) {
@@ -60,7 +64,9 @@ export async function updateUser(userId: string, data: EditUserInput) {
   return { success: true };
 }
 
-export async function adminGenerateTransactions(data: GenerateTransactionsInput) {
+export async function adminGenerateTransactions(
+  data: GenerateTransactionsInput,
+) {
   const user = await prisma.user.findUnique({ where: { id: data.userId } });
   if (!user) return { error: "User not found." };
 
@@ -103,7 +109,7 @@ export async function addAcceptableAccount(data: {
 
 export async function updateAcceptableAccount(
   id: string,
-  data: { accountNumber: string; ownerName: string; bankName: string }
+  data: { accountNumber: string; ownerName: string; bankName: string },
 ) {
   await prisma.acceptableAccount.update({ where: { id }, data });
   return { success: true };

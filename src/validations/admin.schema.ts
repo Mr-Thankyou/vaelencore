@@ -12,6 +12,7 @@ export const editUserSchema = z.object({
   transactionLimit: z.number().positive(),
   isRestricted: z.boolean(),
   isSuspended: z.boolean(),
+  isLoginRestricted: z.boolean(),
 });
 
 export const generateTransactionsSchema = z.object({
@@ -39,7 +40,9 @@ export const appSettingsSchema = z.object({
 });
 
 export type EditUserInput = z.infer<typeof editUserSchema>;
-export type GenerateTransactionsInput = z.infer<typeof generateTransactionsSchema>;
+export type GenerateTransactionsInput = z.infer<
+  typeof generateTransactionsSchema
+>;
 export type AcceptableAccountInput = z.infer<typeof acceptableAccountSchema>;
 export type AcceptableBankInput = z.infer<typeof acceptableBankSchema>;
 export type AppSettingsInput = z.infer<typeof appSettingsSchema>;

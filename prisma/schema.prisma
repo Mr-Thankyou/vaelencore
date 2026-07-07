@@ -25,6 +25,7 @@ model User {
   pin                 String?
   isRestricted        Boolean       @default(false)
   isSuspended         Boolean       @default(false)
+  isLoginRestricted   Boolean       @default(false)
   transactionLimit    Float         @default(10000)
   beneficiaries       Beneficiary[]
   transactions        Transaction[]

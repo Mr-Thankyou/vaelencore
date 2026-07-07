@@ -9,6 +9,7 @@ declare module "next-auth" {
       accountNumber: string;
       isRestricted: boolean;
       isSuspended: boolean;
+      isLoginRestricted: boolean;
       balance: number;
     } & DefaultSession["user"];
   }
@@ -18,6 +19,7 @@ declare module "next-auth" {
     accountNumber: string;
     isRestricted: boolean;
     isSuspended: boolean;
+    isLoginRestricted: boolean;
     balance: number;
   }
 }
@@ -29,6 +31,7 @@ declare module "next-auth/jwt" {
     accountNumber: string;
     isRestricted: boolean;
     isSuspended: boolean;
+    isLoginRestricted: boolean;
     balance: number;
   }
 }

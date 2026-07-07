@@ -7,7 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +22,12 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { TransactionTable } from "@/components/transactions/TransactionTable";
 import type { TransactionData } from "@/types";
 
-const TRANSACTION_TYPES = ["Bank Withdrawal", "Bank Deposit", "Mobile Transfer", "Wire Transfer"];
+const TRANSACTION_TYPES = [
+  "Bank Withdrawal",
+  "Bank Deposit",
+  "Mobile Transfer",
+  "Wire Transfer",
+];
 
 interface User {
   id: string;
@@ -29,16 +40,24 @@ interface User {
   role: string;
   isRestricted: boolean;
   isSuspended: boolean;
+  isLoginRestricted: boolean; // New field for login restriction
   transactionLimit: number;
   transactions: TransactionData[];
-  beneficiaries: { id: string; name: string; accountNumber: string; bankName: string }[];
+  beneficiaries: {
+    id: string;
+    name: string;
+    accountNumber: string;
+    bankName: string;
+  }[];
 }
 
 export function AdminUserDetailClient({ user }: { user: User }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
-  const [transactions, setTransactions] = useState<TransactionData[]>(user.transactions);
+  const [transactions, setTransactions] = useState<TransactionData[]>(
+    user.transactions,
+  );
 
   // Edit form state
   const [form, setForm] = useState({
@@ -53,6 +72,7 @@ export function AdminUserDetailClient({ user }: { user: User }) {
     transactionLimit: user.transactionLimit,
     isRestricted: user.isRestricted,
     isSuspended: user.isSuspended,
+    isLoginRestricted: user.isLoginRestricted, // New field for login restriction
   });
 
   // Generate transactions form
@@ -114,7 +134,9 @@ export function AdminUserDetailClient({ user }: { user: User }) {
   };
 
   const handleDeleteTransaction = async (id: string) => {
-    const res = await fetch(`/api/admin/transactions/${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/admin/transactions/${id}`, {
+      method: "DELETE",
+    });
     const result = await res.json();
     if (result.error) {
       toast.error(result.error);
@@ -137,7 +159,9 @@ export function AdminUserDetailClient({ user }: { user: User }) {
     <Tabs defaultValue="edit">
       <TabsList className="grid grid-cols-4">
         <TabsTrigger value="edit">Edit</TabsTrigger>
-        <TabsTrigger value="transactions">Transactions ({transactions.length})</TabsTrigger>
+        <TabsTrigger value="transactions">
+          Transactions ({transactions.length})
+        </TabsTrigger>
         <TabsTrigger value="generate">Generate</TabsTrigger>
         <TabsTrigger value="beneficiaries">Beneficiaries</TabsTrigger>
       </TabsList>
@@ -149,32 +173,69 @@ export function AdminUserDetailClient({ user }: { user: User }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Name</Label>
-                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                <Input
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
               </div>
               <div className="space-y-2">
                 <Label>Email</Label>
-                <Input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                <Input
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
               </div>
               <div className="space-y-2">
                 <Label>Phone</Label>
-                <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                <Input
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                />
               </div>
               <div className="space-y-2">
                 <Label>Address</Label>
-                <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+                <Input
+                  value={form.address}
+                  onChange={(e) =>
+                    setForm({ ...form, address: e.target.value })
+                  }
+                />
               </div>
               <div className="space-y-2">
                 <Label>Balance (USD)</Label>
-                <Input type="number" value={form.balance} onChange={(e) => setForm({ ...form, balance: parseFloat(e.target.value) || 0 })} />
+                <Input
+                  type="number"
+                  value={form.balance}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      balance: parseFloat(e.target.value) || 0,
+                    })
+                  }
+                />
               </div>
               <div className="space-y-2">
                 <Label>Transaction Limit (USD)</Label>
-                <Input type="number" value={form.transactionLimit} onChange={(e) => setForm({ ...form, transactionLimit: parseFloat(e.target.value) || 0 })} />
+                <Input
+                  type="number"
+                  value={form.transactionLimit}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      transactionLimit: parseFloat(e.target.value) || 0,
+                    })
+                  }
+                />
               </div>
               <div className="space-y-2">
                 <Label>Role</Label>
-                <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={form.role}
+                  onValueChange={(v) => setForm({ ...form, role: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="user">User</SelectItem>
                     <SelectItem value="admin">Admin</SelectItem>
@@ -183,7 +244,14 @@ export function AdminUserDetailClient({ user }: { user: User }) {
               </div>
               <div className="space-y-2">
                 <Label>New Password (leave blank to keep)</Label>
-                <Input type="password" placeholder="••••••••" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+                <Input
+                  type="password"
+                  placeholder="••••••••"
+                  value={form.password}
+                  onChange={(e) =>
+                    setForm({ ...form, password: e.target.value })
+                  }
+                />
               </div>
               <div className="space-y-2">
                 <Label>Set/Reset PIN (4 digits, leave blank to keep)</Label>
@@ -193,7 +261,9 @@ export function AdminUserDetailClient({ user }: { user: User }) {
                   maxLength={4}
                   placeholder="••••"
                   value={form.pin}
-                  onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, "") })}
+                  onChange={(e) =>
+                    setForm({ ...form, pin: e.target.value.replace(/\D/g, "") })
+                  }
                 />
               </div>
             </div>
@@ -203,22 +273,57 @@ export function AdminUserDetailClient({ user }: { user: User }) {
                 <Checkbox
                   id="restricted"
                   checked={form.isRestricted}
-                  onCheckedChange={(v) => setForm({ ...form, isRestricted: !!v })}
+                  onCheckedChange={(v) =>
+                    setForm({ ...form, isRestricted: !!v })
+                  }
                 />
-                <Label htmlFor="restricted" className="text-amber-600 font-medium">Transaction Limit Violation</Label>
+                <Label
+                  htmlFor="restricted"
+                  className="text-amber-600 font-medium"
+                >
+                  Transaction Limit Violation
+                </Label>
               </div>
               <div className="flex items-center gap-2">
                 <Checkbox
                   id="suspended"
                   checked={form.isSuspended}
-                  onCheckedChange={(v) => setForm({ ...form, isSuspended: !!v })}
+                  onCheckedChange={(v) =>
+                    setForm({ ...form, isSuspended: !!v })
+                  }
                 />
-                <Label htmlFor="suspended" className="text-red-600 font-medium">Account Suspended</Label>
+                <Label htmlFor="suspended" className="text-red-600 font-medium">
+                  Account Suspended
+                </Label>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="login-restricted"
+                  checked={form.isLoginRestricted}
+                  onCheckedChange={(v) =>
+                    setForm({ ...form, isLoginRestricted: !!v })
+                  }
+                />
+                <Label
+                  htmlFor="login-restricted"
+                  className="text-red-600 font-medium"
+                >
+                  Login Restricted
+                </Label>
               </div>
             </div>
 
-            <Button onClick={saveUser} disabled={saving} className="bg-[#0F2D5E]">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+            <Button
+              onClick={saveUser}
+              disabled={saving}
+              className="bg-[#0F2D5E]"
+            >
+              {saving ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
               Save Changes
             </Button>
           </CardContent>
@@ -227,7 +332,10 @@ export function AdminUserDetailClient({ user }: { user: User }) {
 
       {/* Transactions Tab */}
       <TabsContent value="transactions">
-        <TransactionTable transactions={transactions} onDelete={handleDeleteTransaction} />
+        <TransactionTable
+          transactions={transactions}
+          onDelete={handleDeleteTransaction}
+        />
       </TabsContent>
 
       {/* Generate Tab */}
@@ -238,29 +346,74 @@ export function AdminUserDetailClient({ user }: { user: User }) {
               <Wand2 className="h-5 w-5" />
               Generate Transaction History
             </CardTitle>
-            <p className="text-sm text-gray-500">Deletes existing generated transactions and creates new ones.</p>
+            <p className="text-sm text-gray-500">
+              Deletes existing generated transactions and creates new ones.
+            </p>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Start Date</Label>
-                <Input type="date" value={genForm.startDate} onChange={(e) => setGenForm({ ...genForm, startDate: e.target.value })} />
+                <Input
+                  type="date"
+                  value={genForm.startDate}
+                  onChange={(e) =>
+                    setGenForm({ ...genForm, startDate: e.target.value })
+                  }
+                />
               </div>
               <div className="space-y-2">
                 <Label>End Date</Label>
-                <Input type="date" value={genForm.endDate} onChange={(e) => setGenForm({ ...genForm, endDate: e.target.value })} />
+                <Input
+                  type="date"
+                  value={genForm.endDate}
+                  onChange={(e) =>
+                    setGenForm({ ...genForm, endDate: e.target.value })
+                  }
+                />
               </div>
               <div className="space-y-2">
                 <Label>Number of Transactions</Label>
-                <Input type="number" min={1} max={500} value={genForm.count} onChange={(e) => setGenForm({ ...genForm, count: parseInt(e.target.value) || 1 })} />
+                <Input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={genForm.count}
+                  onChange={(e) =>
+                    setGenForm({
+                      ...genForm,
+                      count: parseInt(e.target.value) || 1,
+                    })
+                  }
+                />
               </div>
               <div className="space-y-2">
                 <Label>Min Amount (USD)</Label>
-                <Input type="number" min={1} value={genForm.minAmount} onChange={(e) => setGenForm({ ...genForm, minAmount: parseFloat(e.target.value) || 1 })} />
+                <Input
+                  type="number"
+                  min={1}
+                  value={genForm.minAmount}
+                  onChange={(e) =>
+                    setGenForm({
+                      ...genForm,
+                      minAmount: parseFloat(e.target.value) || 1,
+                    })
+                  }
+                />
               </div>
               <div className="space-y-2">
                 <Label>Max Amount (USD)</Label>
-                <Input type="number" min={1} value={genForm.maxAmount} onChange={(e) => setGenForm({ ...genForm, maxAmount: parseFloat(e.target.value) || 1 })} />
+                <Input
+                  type="number"
+                  min={1}
+                  value={genForm.maxAmount}
+                  onChange={(e) =>
+                    setGenForm({
+                      ...genForm,
+                      maxAmount: parseFloat(e.target.value) || 1,
+                    })
+                  }
+                />
               </div>
             </div>
 
@@ -274,14 +427,24 @@ export function AdminUserDetailClient({ user }: { user: User }) {
                       checked={genForm.types.includes(type)}
                       onCheckedChange={() => toggleType(type)}
                     />
-                    <Label htmlFor={type} className="text-sm">{type}</Label>
+                    <Label htmlFor={type} className="text-sm">
+                      {type}
+                    </Label>
                   </div>
                 ))}
               </div>
             </div>
 
-            <Button onClick={generateTransactions} disabled={generating} className="bg-[#1D9E75] hover:bg-[#178a63]">
-              {generating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Wand2 className="h-4 w-4 mr-2" />}
+            <Button
+              onClick={generateTransactions}
+              disabled={generating}
+              className="bg-[#1D9E75] hover:bg-[#178a63]"
+            >
+              {generating ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Wand2 className="h-4 w-4 mr-2" />
+              )}
               Generate Transactions
             </Button>
           </CardContent>
@@ -293,16 +456,28 @@ export function AdminUserDetailClient({ user }: { user: User }) {
         <Card>
           <CardContent className="pt-6">
             {user.beneficiaries.length === 0 ? (
-              <p className="text-gray-500 text-sm text-center py-8">No beneficiaries saved</p>
+              <p className="text-gray-500 text-sm text-center py-8">
+                No beneficiaries saved
+              </p>
             ) : (
               <div className="space-y-3">
                 {user.beneficiaries.map((b) => (
-                  <div key={b.id} className="flex items-center justify-between p-3 border dark:border-gray-800 rounded-lg">
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between p-3 border dark:border-gray-800 rounded-lg"
+                  >
                     <div>
                       <p className="font-medium text-sm">{b.name}</p>
-                      <p className="text-xs text-gray-500">{b.accountNumber} · {b.bankName}</p>
+                      <p className="text-xs text-gray-500">
+                        {b.accountNumber} · {b.bankName}
+                      </p>
                     </div>
-                    <Badge variant="outline" className="text-[#1D9E75] border-[#1D9E75]">Trusted</Badge>
+                    <Badge
+                      variant="outline"
+                      className="text-[#1D9E75] border-[#1D9E75]"
+                    >
+                      Trusted
+                    </Badge>
                   </div>
                 ))}
               </div>
