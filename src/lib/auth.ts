@@ -81,6 +81,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           session.isLoginRestricted ?? token.isLoginRestricted;
         token.balance = session.balance ?? token.balance;
       }
+
+      // Re-validate flags against the DB on every token read,
+      // so admin changes take effect without requiring re-login
+      if (token.id) {
+        const freshUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: {
+            isRestricted: true,
+            isSuspended: true,
+            isLoginRestricted: true,
+            balance: true,
+          },
+        });
+
+        if (freshUser) {
+          token.isRestricted = freshUser.isRestricted;
+          token.isSuspended = freshUser.isSuspended;
+          token.isLoginRestricted = freshUser.isLoginRestricted;
+          token.balance = freshUser.balance;
+        }
+      }
+
       return token;
     },
     async session({ session, token }) {

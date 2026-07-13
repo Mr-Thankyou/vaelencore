@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, Suspense, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signIn } from "next-auth/react";
@@ -39,6 +39,12 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [showRestrictedDialog, setShowRestrictedDialog] = useState(false);
 
+  useEffect(() => {
+    if (reason === "login-restricted") {
+      setShowRestrictedDialog(true);
+    }
+  }, [reason]);
+
   const {
     register,
     handleSubmit,
@@ -75,7 +81,7 @@ function LoginForm() {
   const mailtoHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
     "Account Verification Request - Login Restricted",
   )}&body=${encodeURIComponent(
-    "Hello,\n\nI am attempting to sign in to my online banking account and received a security restriction notice. Please help verify my identity and restore access.\n\nAccount email: \n\nThank you.",
+    "Hello,\n\nI am attempting to sign in to my online banking account and received a security restriction notice. Please help verify my identity and restore access.\n\nAccount email: [Enter the email registered with the account]\n\nThank you.",
   )}`;
 
   return (
@@ -194,15 +200,15 @@ function LoginForm() {
 
           <div className="space-y-3 text-sm text-gray-700 dark:text-gray-300">
             <p>
-              We detected a sign-in attempt to your online banking profile from
-              a new device or location. As a precaution, access to your online
-              banking has been temporarily restricted until your identity is
-              verified.
+              We detected activity on your online banking profile from an
+              unrecognized device or location. As a precaution, access to your
+              online banking has been temporarily restricted until your identity
+              is verified.
             </p>
             <p>
-              Contact our support team to verify your identity and restore
-              access to your account. We apologize for any inconvenience and
-              appreciate your understanding.
+              You can try signing in again, or contact our support team to
+              verify your identity and restore access. We apologize for any
+              inconvenience and appreciate your understanding.
             </p>
             <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-md p-3">
               <p className="font-medium text-amber-800 dark:text-amber-300 mb-1">

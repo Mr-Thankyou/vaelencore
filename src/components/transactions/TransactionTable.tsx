@@ -7,7 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DownloadReceiptButton } from "./DownloadReceiptButton";
-import { ArrowDownLeft, ArrowUpRight, Search, Filter, Trash2 } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Search,
+  Filter,
+  Trash2,
+} from "lucide-react";
 import type { TransactionData } from "@/types";
 
 interface Props {
@@ -52,7 +58,7 @@ export function TransactionTable({ transactions, onDelete }: Props) {
       <CardHeader>
         <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
           <CardTitle className="text-base">
-            {transactions.length} transactions found
+            {filtered.length} transactions found
           </CardTitle>
           <div className="flex gap-2 w-full sm:w-auto">
             <div className="relative flex-1 sm:w-64">
@@ -101,26 +107,49 @@ export function TransactionTable({ transactions, onDelete }: Props) {
                     <th className="text-right py-3 font-medium">Balance</th>
                     <th className="text-center py-3 font-medium">Status</th>
                     <th className="text-center py-3 font-medium">Receipt</th>
-                    {onDelete && <th className="text-center py-3 font-medium">Delete</th>}
+                    {onDelete && (
+                      <th className="text-center py-3 font-medium">Delete</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
                   {visible.map((tx) => (
-                    <tr key={tx.id} className="border-b last:border-0 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                      <td className="py-3 text-gray-500 whitespace-nowrap">{formatDate(tx.date)}</td>
-                      <td className="py-3 font-medium whitespace-nowrap">{tx.transactionType}</td>
-                      <td className="py-3 text-gray-600 dark:text-gray-400 max-w-[200px] truncate">
-                        {tx.status === "Credit" ? `From: ${tx.sender || "—"}` : `To: ${tx.receiver || "—"}`}
+                    <tr
+                      key={tx.id}
+                      className="border-b last:border-0 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                    >
+                      <td className="py-3 text-gray-500 whitespace-nowrap">
+                        {formatDate(tx.date)}
                       </td>
-                      <td className="py-3 text-gray-500 font-mono text-xs">{tx.referenceCode}</td>
-                      <td className={`py-3 text-right font-semibold whitespace-nowrap ${tx.status === "Credit" ? "text-[#1D9E75]" : "text-red-500"}`}>
-                        {tx.status === "Credit" ? "+" : "-"}{formatCurrency(tx.amount)}
+                      <td className="py-3 font-medium whitespace-nowrap">
+                        {tx.transactionType}
+                      </td>
+                      <td className="py-3 text-gray-600 dark:text-gray-400 max-w-[200px] truncate">
+                        {tx.status === "Credit"
+                          ? `From: ${tx.sender || "—"}`
+                          : `To: ${tx.receiver || "—"}`}
+                      </td>
+                      <td className="py-3 text-gray-500 font-mono text-xs">
+                        {tx.referenceCode}
+                      </td>
+                      <td
+                        className={`py-3 text-right font-semibold whitespace-nowrap ${tx.status === "Credit" ? "text-[#1D9E75]" : "text-red-500"}`}
+                      >
+                        {tx.status === "Credit" ? "+" : "-"}
+                        {formatCurrency(tx.amount)}
                       </td>
                       <td className="py-3 text-right text-gray-600 dark:text-gray-400 whitespace-nowrap">
                         {formatCurrency(tx.balanceAfterTransaction)}
                       </td>
                       <td className="py-3 text-center">
-                        <Badge variant={tx.status === "Credit" ? "default" : "destructive"} className={tx.status === "Credit" ? "bg-[#1D9E75]" : ""}>
+                        <Badge
+                          variant={
+                            tx.status === "Credit" ? "default" : "destructive"
+                          }
+                          className={
+                            tx.status === "Credit" ? "bg-[#1D9E75]" : ""
+                          }
+                        >
                           {tx.status}
                         </Badge>
                       </td>
@@ -170,27 +199,47 @@ export function TransactionTable({ transactions, onDelete }: Props) {
             {/* Mobile Cards */}
             <div className="md:hidden space-y-3">
               {visible.map((tx) => (
-                <div key={tx.id} className="border dark:border-gray-800 rounded-lg p-4">
+                <div
+                  key={tx.id}
+                  className="border dark:border-gray-800 rounded-lg p-4"
+                >
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        tx.status === "Credit" ? "bg-green-100 dark:bg-green-950" : "bg-red-100 dark:bg-red-950"
-                      }`}>
-                        {tx.status === "Credit"
-                          ? <ArrowDownLeft className="h-4 w-4 text-[#1D9E75]" />
-                          : <ArrowUpRight className="h-4 w-4 text-red-500" />
-                        }
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                          tx.status === "Credit"
+                            ? "bg-green-100 dark:bg-green-950"
+                            : "bg-red-100 dark:bg-red-950"
+                        }`}
+                      >
+                        {tx.status === "Credit" ? (
+                          <ArrowDownLeft className="h-4 w-4 text-[#1D9E75]" />
+                        ) : (
+                          <ArrowUpRight className="h-4 w-4 text-red-500" />
+                        )}
                       </div>
                       <div>
-                        <p className="font-medium text-sm">{tx.transactionType}</p>
-                        <p className="text-xs text-gray-500">{formatDate(tx.date)}</p>
+                        <p className="font-medium text-sm">
+                          {tx.transactionType}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {formatDate(tx.date)}
+                        </p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className={`font-bold ${tx.status === "Credit" ? "text-[#1D9E75]" : "text-red-500"}`}>
-                        {tx.status === "Credit" ? "+" : "-"}{formatCurrency(tx.amount)}
+                      <p
+                        className={`font-bold ${tx.status === "Credit" ? "text-[#1D9E75]" : "text-red-500"}`}
+                      >
+                        {tx.status === "Credit" ? "+" : "-"}
+                        {formatCurrency(tx.amount)}
                       </p>
-                      <Badge variant={tx.status === "Credit" ? "default" : "destructive"} className={`text-xs ${tx.status === "Credit" ? "bg-[#1D9E75]" : ""}`}>
+                      <Badge
+                        variant={
+                          tx.status === "Credit" ? "default" : "destructive"
+                        }
+                        className={`text-xs ${tx.status === "Credit" ? "bg-[#1D9E75]" : ""}`}
+                      >
                         {tx.status}
                       </Badge>
                     </div>
@@ -199,8 +248,8 @@ export function TransactionTable({ transactions, onDelete }: Props) {
                     <span>Ref: {tx.referenceCode}</span>
                     <div className="flex items-center gap-1">
                       <DownloadReceiptButton transaction={tx} />
-                      {onDelete && (
-                        confirmingId === tx.id ? (
+                      {onDelete &&
+                        (confirmingId === tx.id ? (
                           <>
                             <Button
                               size="sm"
@@ -211,7 +260,12 @@ export function TransactionTable({ transactions, onDelete }: Props) {
                             >
                               {deletingId === tx.id ? "…" : "Confirm"}
                             </Button>
-                            <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setConfirmingId(null)}>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 px-2 text-xs"
+                              onClick={() => setConfirmingId(null)}
+                            >
                               Cancel
                             </Button>
                           </>
@@ -224,8 +278,7 @@ export function TransactionTable({ transactions, onDelete }: Props) {
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
-                        )
-                      )}
+                        ))}
                     </div>
                   </div>
                 </div>

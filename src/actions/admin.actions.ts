@@ -79,6 +79,7 @@ export async function adminGenerateTransactions(
     maxAmount: data.maxAmount,
     types: data.types,
     startingBalance: user.balance,
+    userName: user.name,
   });
 
   return { success: true, count };

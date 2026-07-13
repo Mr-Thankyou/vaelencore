@@ -39,7 +39,9 @@ export function useInactivity() {
 
   useEffect(() => {
     const events = ["mousemove", "keydown", "click", "scroll", "touchstart"];
-    events.forEach((e) => window.addEventListener(e, resetTimer, { passive: true }));
+    events.forEach((e) =>
+      window.addEventListener(e, resetTimer, { passive: true }),
+    );
     resetTimer();
 
     return () => {
