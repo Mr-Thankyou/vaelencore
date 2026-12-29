@@ -24,6 +24,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const user = await prisma.user.findUnique({
           where: { email: credentials.email as string },
+          // Only what login needs, so the KYC photos aren't loaded
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            password: true,
+            role: true,
+            emailVerified: true,
+            accountNumber: true,
+            isRestricted: true,
+            isSuspended: true,
+            isLoginRestricted: true,
+            balance: true,
+          },
         });
 
         if (!user) return null;

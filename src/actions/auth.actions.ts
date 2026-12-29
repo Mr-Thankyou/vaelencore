@@ -134,17 +134,17 @@ export async function resetPassword(token: string, data: ResetPasswordInput) {
 }
 
 export async function setPin(userId: string, pin: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
   if (!user) return { error: "User not found." };
 
   const hashedPin = await bcrypt.hash(pin, 12);
-  await prisma.user.update({ where: { id: userId }, data: { pin: hashedPin } });
+  await prisma.user.update({ where: { id: userId }, data: { pin: hashedPin }, select: { id: true } });
 
   return { success: true };
 }
 
 export async function verifyPin(userId: string, pin: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { pin: true } });
   if (!user || !user.pin) return false;
   return bcrypt.compare(pin, user.pin);
 }
@@ -158,7 +158,7 @@ export async function changePin(
   if (!isValid) return { error: "Current PIN is incorrect." };
 
   const hashedPin = await bcrypt.hash(newPin, 12);
-  await prisma.user.update({ where: { id: userId }, data: { pin: hashedPin } });
+  await prisma.user.update({ where: { id: userId }, data: { pin: hashedPin }, select: { id: true } });
 
   return { success: true };
 }

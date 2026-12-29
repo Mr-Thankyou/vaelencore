@@ -39,7 +39,10 @@ export async function sendTransferOTP(
   userId: string,
   transfer?: { bankName: string; accountNumber: string; receiverName: string; amount: string }
 ) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { name: true, email: true, isActive: true, kycStatus: true },
+  });
   if (!user) return { error: "User not found." };
   if (!user.isActive) return { error: INACTIVE_ERROR };
   if (user.kycStatus !== "verified") return { error: KYC_ERROR };
@@ -74,7 +77,20 @@ export async function executeTransfer(params: {
 }) {
   const { senderId, recipientAccountNumber, recipientName, bankName, amount, narration } = params;
 
-  const sender = await prisma.user.findUnique({ where: { id: senderId } });
+  // Only what a transfer needs, so the KYC photos aren't loaded
+  const sender = await prisma.user.findUnique({
+    where: { id: senderId },
+    select: {
+      name: true,
+      accountNumber: true,
+      balance: true,
+      transactionLimit: true,
+      isActive: true,
+      isRestricted: true,
+      isSuspended: true,
+      kycStatus: true,
+    },
+  });
   if (!sender) return { error: "Sender not found." };
   if (sender.isRestricted) return { error: "RESTRICTED" };
   if (sender.isSuspended) return { error: "SUSPENDED" };
@@ -87,6 +103,7 @@ export async function executeTransfer(params: {
     await prisma.user.update({
       where: { id: senderId },
       data: { isRestricted: true },
+      select: { id: true },
     });
     return { error: "RESTRICTED" };
   }
@@ -98,6 +115,7 @@ export async function executeTransfer(params: {
   // Check if recipient is internal user
   const recipientUser = await prisma.user.findUnique({
     where: { accountNumber: recipientAccountNumber },
+    select: { id: true, name: true, balance: true, isActive: true },
   });
 
   // Must stay above the debit, so a rejected transfer never charges the sender
@@ -125,6 +143,7 @@ export async function executeTransfer(params: {
   await prisma.user.update({
     where: { id: senderId },
     data: { balance: senderNewBalance },
+    select: { id: true },
   });
 
   // Save sender's transaction
@@ -152,6 +171,7 @@ export async function executeTransfer(params: {
     await prisma.user.update({
       where: { id: recipientUser.id },
       data: { balance: recipientNewBalance },
+      select: { id: true },
     });
 
     await prisma.transaction.create({
