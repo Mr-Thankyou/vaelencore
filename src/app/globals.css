@@ -127,6 +127,17 @@
   }
 }
 
+/* Hand pointer on everything clickable. Kept outside @layer so it beats the
+   cursor-default class on dropdown and menu items. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="option"]:not([data-disabled]),
+[role^="menuitem"]:not([data-disabled]),
+input[type="file"]:not(:disabled),
+input[type="file"]:not(:disabled)::file-selector-button {
+  cursor: pointer;
+}
+
 /* Homepage motion. Everything stays visible and still when reduced motion is on. */
 @media (prefers-reduced-motion: no-preference) {
   .home-float {

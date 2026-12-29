@@ -17,6 +17,9 @@ type KycDetails {
   taxId       String?
   idType      String?
   idExpires   String?
+  // Small JPEG data URLs. Empty for submissions made before these fields existed.
+  Image     String?
+  LiveImage String?
 }
 
 model User {

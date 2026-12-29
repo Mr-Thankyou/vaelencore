@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { LivePhoto, toSmallJpeg } from "@/components/kyc/LivePhoto";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -55,7 +57,18 @@ const EMPTY_DETAILS: KycDetails = {
   taxId: "",
   idType: ID_TYPES[0],
   idExpires: "",
+  Image: "",
+  LiveImage: "",
 };
+
+async function fileToSmallJpeg(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    return toSmallJpeg(bitmap, bitmap.width, bitmap.height);
+  } finally {
+    bitmap.close();
+  }
+}
 
 interface Props {
   status: string;
@@ -67,8 +80,32 @@ export function KycPanel({ status, rejectionReason }: Props) {
   const [details, setDetails] = useState(EMPTY_DETAILS);
   const [submitting, setSubmitting] = useState(false);
 
+  const pickImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    setDetails((prev) => ({ ...prev, Image: "" }));
+    if (!file) return;
+    try {
+      const Image = await fileToSmallJpeg(file);
+      // Ignore the result if another photo was picked in the meantime.
+      if (input.files?.[0] === file) setDetails((prev) => ({ ...prev, Image }));
+    } catch {
+      if (input.files?.[0] !== file) return;
+      input.value = "";
+      toast.error("Could not use that image. Please try a JPEG or PNG photo.");
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!details.Image) {
+      toast.error("Add a photo of yourself.");
+      return;
+    }
+    if (!details.LiveImage) {
+      toast.error("Take a live photo of yourself.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/kyc", {
@@ -171,6 +208,34 @@ export function KycPanel({ status, rejectionReason }: Props) {
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="kyc-Image">Photo of yourself</Label>
+                  <Input
+                    id="kyc-Image"
+                    type="file"
+                    accept="image/*"
+                    required
+                    aria-describedby="kyc-Image-note"
+                    onChange={pickImage}
+                  />
+
+                  {details.Image && (
+                    <Image
+                      src={details.Image}
+                      alt="Preview of yourphoto"
+                      width={160}
+                      height={160}
+                      unoptimized
+                      className="h-40 w-40 rounded-md border object-cover"
+                    />
+                  )}
+                </div>
+                <LivePhoto
+                  value={details.LiveImage}
+                  onChange={(LiveImage) =>
+                    setDetails((prev) => ({ ...prev, LiveImage }))
+                  }
+                />
               </div>
               <Button
                 type="submit"
