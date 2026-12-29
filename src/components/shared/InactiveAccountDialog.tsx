@@ -11,6 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+const AUTO_CLOSE_MS = 7000;
+
 export function InactiveAccountDialog({ mailtoHref }: { mailtoHref: string | null }) {
   const [open, setOpen] = useState(false);
 
@@ -24,6 +26,12 @@ export function InactiveAccountDialog({ mailtoHref }: { mailtoHref: string | nul
     }, 0);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => setOpen(false), AUTO_CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [open]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

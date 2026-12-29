@@ -82,12 +82,12 @@ export function PhonePreview() {
   return (
     <div
       aria-hidden
-      className="home-rise relative mx-auto w-full max-w-[21rem] py-6 lg:max-w-[30rem]"
+      className="home-rise relative mx-auto w-full max-w-[30rem] py-6"
     >
       <div className="absolute inset-x-0 top-16 mx-auto h-80 w-80 rounded-full bg-[#1D9E75]/50 blur-3xl" />
-      <BankCard className="home-float absolute -right-2 top-16 hidden w-72 rotate-12 lg:flex" />
+      <BankCard className="home-float absolute -right-2 top-16 w-72 rotate-12" />
 
-      <div className="relative mx-auto w-[18.5rem] rounded-[2.75rem] border-[10px] border-slate-950 bg-white shadow-2xl lg:ml-2">
+      <div className="relative w-[18.5rem] rounded-[2.75rem] border-[10px] border-slate-950 bg-white shadow-2xl lg:ml-2">
         <div className="rounded-t-[2rem] bg-gradient-to-br from-[#1D9E75] to-[#0c6b57] px-5 pb-14 pt-5 text-white">
           <div className="flex items-center justify-between">
             <div>
