@@ -12,7 +12,13 @@ export async function updateProfile(
     profileImage?: string;
   }
 ) {
-  await prisma.user.update({ where: { id: userId }, data });
+  // Pick fields explicitly: data comes from the request body, and passing it
+  // through would let users change their own balance, role or KYC status
+  const { name, phone, address, profileImage } = data;
+  await prisma.user.update({
+    where: { id: userId },
+    data: { name, phone, address, profileImage },
+  });
   return { success: true };
 }
 
@@ -52,6 +58,13 @@ export async function getUserProfile(userId: string) {
       profileImage: true,
       pin: true,
       createdAt: true,
+      kycStatus: true,
+      kycEvents: {
+        where: { action: "rejected" },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { reason: true },
+      },
     },
   });
 }

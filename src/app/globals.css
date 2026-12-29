@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-google-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -122,9 +122,31 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
+    /* The font variable is set on body, so html can't use it */
+    @apply bg-background text-foreground font-sans;
   }
 }
+
+/* Homepage motion. Everything stays visible and still when reduced motion is on. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-float {
+    animation: home-float 6s ease-in-out infinite;
+  }
+  .home-rise {
+    animation: home-rise 0.7s ease-out both;
+  }
+}
+
+@keyframes home-float {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+

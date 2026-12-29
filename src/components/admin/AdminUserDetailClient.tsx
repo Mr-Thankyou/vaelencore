@@ -21,6 +21,8 @@ import { Loader2, Save, Wand2 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { TransactionTable } from "@/components/transactions/TransactionTable";
 import type { TransactionData } from "@/types";
+import { AdminKycReview, type KycEventData } from "@/components/admin/AdminKycReview";
+import type { StoredKycDetails } from "@/validations/kyc.schema";
 
 const TRANSACTION_TYPES = [
   "Bank Withdrawal",
@@ -38,6 +40,10 @@ interface User {
   accountNumber: string;
   balance: number;
   role: string;
+  isActive: boolean;
+  kycStatus: string;
+  kycDetails?: StoredKycDetails | null;
+  kycEvents: KycEventData[];
   isRestricted: boolean;
   isSuspended: boolean;
   isLoginRestricted: boolean; // New field for login restriction
@@ -59,6 +65,8 @@ export function AdminUserDetailClient({ user }: { user: User }) {
     user.transactions,
   );
 
+  const [savedKyc, setSavedKyc] = useState(user.kycStatus === "verified");
+
   // Edit form state
   const [form, setForm] = useState({
     name: user.name,
@@ -70,6 +78,8 @@ export function AdminUserDetailClient({ user }: { user: User }) {
     password: "",
     pin: "",
     transactionLimit: user.transactionLimit,
+    isActive: user.isActive,
+    kycVerified: user.kycStatus === "verified",
     isRestricted: user.isRestricted,
     isSuspended: user.isSuspended,
     isLoginRestricted: user.isLoginRestricted, // New field for login restriction
@@ -91,13 +101,19 @@ export function AdminUserDetailClient({ user }: { user: User }) {
       const res = await fetch(`/api/admin/users/${user.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          // Omitted unless changed, so saving an old page can't undo a review
+          kycVerified:
+            form.kycVerified === savedKyc ? undefined : form.kycVerified,
+        }),
       });
       const result = await res.json();
       if (result.error) {
         toast.error(result.error);
       } else {
         toast.success("User updated successfully.");
+        setSavedKyc(form.kycVerified);
         router.refresh();
       }
     } finally {
@@ -157,11 +173,12 @@ export function AdminUserDetailClient({ user }: { user: User }) {
 
   return (
     <Tabs defaultValue="edit">
-      <TabsList className="grid grid-cols-4">
+      <TabsList className="grid grid-cols-5">
         <TabsTrigger value="edit">Edit</TabsTrigger>
         <TabsTrigger value="transactions">
           Transactions ({transactions.length})
         </TabsTrigger>
+        <TabsTrigger value="kyc">KYC</TabsTrigger>
         <TabsTrigger value="generate">Generate</TabsTrigger>
         <TabsTrigger value="beneficiaries">Beneficiaries</TabsTrigger>
       </TabsList>
@@ -268,7 +285,32 @@ export function AdminUserDetailClient({ user }: { user: User }) {
               </div>
             </div>
 
-            <div className="flex gap-6 pt-2">
+            <div className="flex flex-wrap gap-6 pt-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="kyc-verified"
+                  checked={form.kycVerified}
+                  onCheckedChange={(v) =>
+                    setForm({ ...form, kycVerified: !!v })
+                  }
+                />
+                <Label
+                  htmlFor="kyc-verified"
+                  className="text-[#1D9E75] font-medium"
+                >
+                  KYC Verified
+                </Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="inactive"
+                  checked={!form.isActive}
+                  onCheckedChange={(v) => setForm({ ...form, isActive: !v })}
+                />
+                <Label htmlFor="inactive" className="text-gray-500 font-medium">
+                  Account Inactive
+                </Label>
+              </div>
               <div className="flex items-center gap-2">
                 <Checkbox
                   id="restricted"
@@ -328,6 +370,21 @@ export function AdminUserDetailClient({ user }: { user: User }) {
             </Button>
           </CardContent>
         </Card>
+      </TabsContent>
+
+      {/* KYC Tab */}
+      <TabsContent value="kyc">
+        <AdminKycReview
+          userId={user.id}
+          status={user.kycStatus}
+          details={user.kycDetails}
+          events={user.kycEvents}
+          onReviewed={(verified) => {
+            setSavedKyc(verified);
+            setForm((prev) => ({ ...prev, kycVerified: verified }));
+            router.refresh();
+          }}
+        />
       </TabsContent>
 
       {/* Transactions Tab */}

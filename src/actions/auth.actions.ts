@@ -5,7 +5,12 @@ import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { generateUniqueAccountNumber } from "@/lib/account-number";
 import { sendVerificationEmail, sendPasswordResetEmail } from "@/lib/email";
-import type { RegisterInput, ResetPasswordInput } from "@/validations/auth.schema";
+import { redeemInvite } from "@/lib/invites";
+import {
+  resetPasswordSchema,
+  type RegisterInput,
+  type ResetPasswordInput,
+} from "@/validations/auth.schema";
 
 export async function registerUser(data: RegisterInput) {
   const existing = await prisma.user.findUnique({ where: { email: data.email } });
@@ -26,6 +31,7 @@ export async function registerUser(data: RegisterInput) {
       verificationToken,
       accountNumber,
       emailVerified: false,
+      kycStatus: "not_started",
     },
   });
 
@@ -35,6 +41,10 @@ export async function registerUser(data: RegisterInput) {
 }
 
 export async function verifyEmail(token: string) {
+  if (typeof token !== "string" || !token) {
+    return { error: "Invalid or expired verification link." };
+  }
+
   const user = await prisma.user.findFirst({
     where: { verificationToken: token },
   });
@@ -72,7 +82,27 @@ export async function forgotPassword(email: string) {
   return { success: "If that email exists, a reset link has been sent." };
 }
 
+export async function acceptInvite(token: string, data: ResetPasswordInput) {
+  if (typeof token !== "string" || !token) {
+    return { error: "Invalid or expired invite link." };
+  }
+  const parsed = resetPasswordSchema.safeParse(data);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  if (!(await redeemInvite(token, parsed.data.password))) {
+    return { error: "Invalid or expired invite link. Ask the admin for a new one." };
+  }
+  return { success: "Password created. Please log in." };
+}
+
 export async function resetPassword(token: string, data: ResetPasswordInput) {
+  // Prisma ignores undefined filters, so a missing token would match any pending reset
+  if (typeof token !== "string" || !token) {
+    return { error: "Invalid or expired reset link." };
+  }
+  const parsed = resetPasswordSchema.safeParse(data);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
   const user = await prisma.user.findFirst({
     where: {
       resetPasswordToken: token,
@@ -84,7 +114,7 @@ export async function resetPassword(token: string, data: ResetPasswordInput) {
     return { error: "Invalid or expired reset link." };
   }
 
-  const hashedPassword = await bcrypt.hash(data.password, 12);
+  const hashedPassword = await bcrypt.hash(parsed.data.password, 12);
 
   await prisma.user.update({
     where: { id: user.id },
@@ -92,6 +122,11 @@ export async function resetPassword(token: string, data: ResetPasswordInput) {
       password: hashedPassword,
       resetPasswordToken: null,
       resetPasswordExpiry: null,
+      // The link was emailed, so using it proves they own the address
+      emailVerified: true,
+      verificationToken: null,
+      inviteTokenHash: null,
+      inviteExpiry: null,
     },
   });
 

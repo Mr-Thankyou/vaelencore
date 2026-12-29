@@ -193,6 +193,35 @@ function randomAccountNumber(): string {
   return Math.floor(10000000 + Math.random() * 90000000).toString();
 }
 
+const OPENING_MARKER = "-OPEN-";
+
+/** Builds the credits behind a new account's starting balance, oldest first. */
+export function buildOpeningTransactions(
+  credits: { sender: string; amount: number; transactionType: string; date: Date }[],
+  receiver: string,
+) {
+  let cents = 0;
+  const transactions = [...credits]
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+    .map((credit, i) => {
+      cents += Math.round(credit.amount * 100);
+      return {
+        ...credit,
+        // The extra milliseconds keep payments from the same minute in order
+        date: new Date(credit.date.getTime() + i),
+        transactionId: `${generateTransactionId()}${OPENING_MARKER}${i}`,
+        status: "Credit",
+        receiver,
+        referenceCode: generateReferenceCode(),
+        accountNumber: randomAccountNumber(),
+        location: "Online Banking",
+        balanceAfterTransaction: cents / 100,
+        isGenerated: true,
+      };
+    });
+  return { transactions, balance: cents / 100 };
+}
+
 export async function generateTransactionHistory(params: {
   userId: string;
   startDate: Date;
@@ -216,9 +245,13 @@ export async function generateTransactionHistory(params: {
     userName,
   } = params;
 
-  // Delete only generated transactions
+  // Delete only generated transactions, but keep the ones behind the starting balance
   await prisma.transaction.deleteMany({
-    where: { userId, isGenerated: true },
+    where: {
+      userId,
+      isGenerated: true,
+      NOT: { transactionId: { contains: OPENING_MARKER } },
+    },
   });
 
   const transactions = [];

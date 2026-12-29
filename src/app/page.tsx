@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { CardStepsSection, PhonePreview } from "@/components/home/AppPreview";
 
 const features = [
   {
@@ -49,24 +50,6 @@ const features = [
     icon: TrendingUp,
     title: "Financial Insights",
     desc: "Track your spending and manage your money with clarity.",
-  },
-];
-
-const steps = [
-  {
-    num: "01",
-    title: "Create Account",
-    desc: "Sign up in minutes with your email. Instant account number assigned.",
-  },
-  {
-    num: "02",
-    title: "Verify Identity",
-    desc: "Confirm your email and set your secure transaction PIN.",
-  },
-  {
-    num: "03",
-    title: "Start Banking",
-    desc: "Transfer funds, manage beneficiaries, and track transactions in real-time.",
   },
 ];
 
@@ -139,7 +122,7 @@ export default function HomePage() {
             <Button
               asChild
               size="sm"
-              className="bg-[#0F2D5E] hover:bg-[#0a1f42] hidden sm:flex"
+              className="bg-[#0F2D5E] hover:bg-[#0a1f42] text-white dark:bg-[#1a4a8a] dark:hover:bg-[#235aa6] hidden sm:flex"
             >
               <Link href="/register">Get Started</Link>
             </Button>
@@ -156,7 +139,7 @@ export default function HomePage() {
           <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full bg-[#1D9E75]/20 blur-3xl" />
           <div className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full bg-white/5 blur-3xl" />
         </div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-center">
           <div className="max-w-3xl">
             <Badge className="bg-[#1D9E75]/20 text-[#1D9E75] border-[#1D9E75]/30 mb-6">
               Trusted by 2M+ customers worldwide
@@ -203,6 +186,7 @@ export default function HomePage() {
               )}
             </div>
           </div>
+          <PhonePreview />
         </div>
       </section>
 
@@ -262,31 +246,7 @@ export default function HomePage() {
       </section>
 
       {/* How It Works */}
-      <section id="about" className="py-20 bg-gray-50 dark:bg-gray-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <Badge className="bg-[#0F2D5E]/10 text-[#0F2D5E] dark:text-white dark:bg-white/10 mb-4">
-              How It Works
-            </Badge>
-            <h2 className="text-3xl sm:text-4xl font-bold text-[#0F2D5E] dark:text-white mb-4">
-              Start Banking in 3 Simple Steps
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {steps.map(({ num, title, desc }) => (
-              <div key={num} className="text-center">
-                <div className="w-16 h-16 rounded-full bg-[#0F2D5E] text-white flex items-center justify-center mx-auto mb-6 text-xl font-bold shadow-lg">
-                  {num}
-                </div>
-                <h3 className="font-semibold text-[#0F2D5E] dark:text-white text-lg mb-3">
-                  {title}
-                </h3>
-                <p className="text-gray-500 text-sm">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <CardStepsSection />
 
       {/* Security Section */}
       <section className="py-20 bg-[#0F2D5E] text-white">
@@ -391,7 +351,7 @@ export default function HomePage() {
             <Button
               asChild
               size="lg"
-              className="bg-[#0F2D5E] hover:bg-[#0a1f42]"
+              className="bg-[#0F2D5E] hover:bg-[#0a1f42] text-white dark:bg-[#1a4a8a] dark:hover:bg-[#235aa6]"
             >
               <Link href="/register">
                 Open Free Account <ChevronRight className="ml-2 h-5 w-5" />
@@ -465,7 +425,7 @@ export default function HomePage() {
           </div>
           <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-white/50">
             <p>© 2026 VaelenCore. All rights reserved.</p>
-            {/* <p className="text-center">This is an academic final year project simulating a banking interface. Not a real financial service.</p> */}
+
             <p className="text-center">
               Designed to provide an intuitive and seamless financial management
               experience.

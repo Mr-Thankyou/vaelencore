@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
+import { setKycVerified } from "@/lib/kyc";
 import { generateTransactionHistory } from "@/lib/generate-transactions";
 import type {
   EditUserInput,
@@ -9,14 +10,17 @@ import type {
 } from "@/validations/admin.schema";
 
 export async function getAllUsers() {
-  return prisma.user.findMany({
+  const users = await prisma.user.findMany({
     select: {
+      inviteTokenHash: true,
       id: true,
       name: true,
       email: true,
       accountNumber: true,
       balance: true,
       role: true,
+      isActive: true,
+      kycStatus: true,
       isRestricted: true,
       isSuspended: true,
       transactionLimit: true,
@@ -26,19 +30,40 @@ export async function getAllUsers() {
     },
     orderBy: { createdAt: "desc" },
   });
+  return users.map(({ inviteTokenHash, ...user }) => ({
+    ...user,
+    isInvited: !!inviteTokenHash,
+  }));
 }
 
 export async function getAdminUserDetail(userId: string) {
-  return prisma.user.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: userId },
     include: {
       transactions: { orderBy: { date: "desc" } },
       beneficiaries: true,
+      kycEvents: { orderBy: { createdAt: "desc" } },
     },
   });
+  if (!user) return null;
+
+  // This object is sent to the browser, so leave the secrets out
+  return {
+    ...user,
+    isInvited: !!user.inviteTokenHash,
+    password: undefined,
+    pin: undefined,
+    verificationToken: undefined,
+    resetPasswordToken: undefined,
+    inviteTokenHash: undefined,
+  };
 }
 
-export async function updateUser(userId: string, data: EditUserInput) {
+export async function updateUser(
+  userId: string,
+  data: EditUserInput,
+  reviewer: string,
+) {
   const updateData: Record<string, unknown> = {
     name: data.name,
     email: data.email,
@@ -47,6 +72,7 @@ export async function updateUser(userId: string, data: EditUserInput) {
     balance: data.balance,
     role: data.role,
     transactionLimit: data.transactionLimit,
+    isActive: data.isActive,
     isRestricted: data.isRestricted,
     isSuspended: data.isSuspended,
     isLoginRestricted: data.isLoginRestricted,
@@ -61,6 +87,9 @@ export async function updateUser(userId: string, data: EditUserInput) {
   }
 
   await prisma.user.update({ where: { id: userId }, data: updateData });
+  if (data.kycVerified !== undefined) {
+    await setKycVerified(userId, data.kycVerified, reviewer);
+  }
   return { success: true };
 }
 

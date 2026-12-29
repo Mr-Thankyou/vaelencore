@@ -219,9 +219,9 @@ export function TransactionTable({ transactions, onDelete }: Props) {
                         )}
                       </div>
                       <div>
-                        <p className="font-medium text-sm">
+                        <div className="font-medium text-sm">
                           {tx.transactionType}
-                        </p>
+                        </div>
                         <p className="text-xs text-gray-500">
                           {formatDate(tx.date)}
                         </p>
@@ -244,6 +244,11 @@ export function TransactionTable({ transactions, onDelete }: Props) {
                       </Badge>
                     </div>
                   </div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 break-words">
+                    {tx.status === "Credit"
+                      ? `From: ${tx.sender || "—"}`
+                      : `To: ${tx.receiver || "—"}`}
+                  </p>
                   <div className="text-xs text-gray-500 flex items-center justify-between mt-2">
                     <span>Ref: {tx.referenceCode}</span>
                     <div className="flex items-center gap-1">

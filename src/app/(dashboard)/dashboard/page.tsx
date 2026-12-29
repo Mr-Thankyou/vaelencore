@@ -27,7 +27,7 @@ export default async function DashboardPage() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { balance: true, name: true, accountNumber: true, transactionLimit: true },
+    select: { balance: true, name: true, accountNumber: true, transactionLimit: true, isActive: true },
   });
 
   const recentTransactions = await prisma.transaction.findMany({
@@ -73,7 +73,9 @@ export default async function DashboardPage() {
         <div className="text-4xl font-bold mb-1">{formatCurrency(user?.balance || 0)}</div>
         <div className="flex items-center justify-between mt-4">
           <span className="text-xs text-white/60">Account: {user?.accountNumber}</span>
-          <Badge className="bg-[#1D9E75] text-white text-xs">Active</Badge>
+          <Badge className={`${user?.isActive ? "bg-[#1D9E75]" : "bg-gray-500"} text-white text-xs`}>
+            {user?.isActive ? "Active" : "Inactive"}
+          </Badge>
         </div>
       </div>
 
@@ -184,7 +186,9 @@ export default async function DashboardPage() {
                       }
                     </div>
                     <div>
-                      <p className="text-sm font-medium">{tx.transactionType}</p>
+                      <div className="text-sm font-medium">
+                        {tx.transactionType}
+                      </div>
                       <p className="text-xs text-gray-500">{formatDate(tx.date)}</p>
                     </div>
                   </div>

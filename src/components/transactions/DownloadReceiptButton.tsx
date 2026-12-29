@@ -34,7 +34,8 @@ export function DownloadReceiptButton({ transaction: tx }: Props) {
       doc.text("VaelenCore", 74, 15, { align: "center" });
       doc.setFontSize(10);
       doc.setFont("helvetica", "normal");
-      doc.text("Transaction Receipt", 74, 25, { align: "center" });
+      doc.text("Transaction Receipt", 74, 23, { align: "center" });
+      doc.setFont("helvetica", "bold");
 
       // Body
       doc.setTextColor(0, 0, 0);
@@ -131,7 +132,9 @@ export function DownloadReceiptButton({ transaction: tx }: Props) {
       ctx.fillText("VaelenCore", W / 2, 36);
       ctx.font = "12px Arial";
       ctx.fillStyle = "rgba(255,255,255,0.75)";
-      ctx.fillText("Transaction Receipt", W / 2, 56);
+      ctx.fillText("Transaction Receipt", W / 2, 54);
+      ctx.font = "bold 12px Arial";
+      ctx.fillStyle = "#ffffff";
 
       // Rows
       let y = headerH;

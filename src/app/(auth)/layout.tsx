@@ -23,8 +23,7 @@ export default function AuthLayout({
         {children}
       </main>
       <footer className="text-center py-4 text-sm text-gray-500">
-        © 2026 VaelenCore.{" "}
-        {/*Academic Project — Not a real financial service.*/}
+        © 2026 VaelenCore.
       </footer>
     </div>
   );

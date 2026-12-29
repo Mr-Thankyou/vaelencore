@@ -9,6 +9,9 @@ import { randomBytes } from "crypto";
 // OTP storage (in production use Redis or similar)
 const otpStore = new Map<string, { otp: string; expiry: Date }>();
 
+const INACTIVE_ERROR = "Your account is inactive. You can't send or receive money.";
+const KYC_ERROR = "Complete identity verification in your profile before sending money.";
+
 export async function lookupAccount(accountNumber: string) {
   // Check internal users
   const user = await prisma.user.findUnique({
@@ -38,6 +41,8 @@ export async function sendTransferOTP(
 ) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) return { error: "User not found." };
+  if (!user.isActive) return { error: INACTIVE_ERROR };
+  if (user.kycStatus !== "verified") return { error: KYC_ERROR };
 
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
   const expiry = new Date(Date.now() + 10 * 60 * 1000);
@@ -73,6 +78,8 @@ export async function executeTransfer(params: {
   if (!sender) return { error: "Sender not found." };
   if (sender.isRestricted) return { error: "RESTRICTED" };
   if (sender.isSuspended) return { error: "SUSPENDED" };
+  if (!sender.isActive) return { error: INACTIVE_ERROR };
+  if (sender.kycStatus !== "verified") return { error: KYC_ERROR };
   if (sender.balance < amount) return { error: "Insufficient funds." };
 
   // Check transaction limit
@@ -92,6 +99,11 @@ export async function executeTransfer(params: {
   const recipientUser = await prisma.user.findUnique({
     where: { accountNumber: recipientAccountNumber },
   });
+
+  // Must stay above the debit, so a rejected transfer never charges the sender
+  if (recipientUser && !recipientUser.isActive) {
+    return { error: "This account can't receive transfers right now." };
+  }
 
   // Check if recipient is acceptable account
   const acceptableAccount = !recipientUser

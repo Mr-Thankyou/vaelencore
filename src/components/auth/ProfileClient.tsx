@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Camera, Save, Loader2, CreditCard, Lock } from "lucide-react";
+import { KycPanel } from "@/components/kyc/KycPanel";
 import { formatCurrency } from "@/lib/utils";
 import { changePinSchema, setPinSchema, type ChangePinInput, type SetPinInput } from "@/validations/auth.schema";
 
@@ -25,14 +26,17 @@ interface Profile {
   accountNumber: string;
   balance: number;
   profileImage?: string | null;
+  kycStatus: string;
+  kycEvents: { reason: string | null }[];
 }
 
 interface Props {
   profile: Profile;
   hasPin: boolean;
+  initialTab: string;
 }
 
-export function ProfileClient({ profile, hasPin }: Props) {
+export function ProfileClient({ profile, hasPin, initialTab }: Props) {
   const { update } = useSession();
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState(profile.name);
@@ -172,7 +176,7 @@ export function ProfileClient({ profile, hasPin }: Props) {
             <div>
               <p className="font-bold text-lg">{name}</p>
               <p className="text-gray-500 text-sm">{profile.email}</p>
-              <Badge className="bg-[#1D9E75] text-white text-xs mt-1">Verified</Badge>
+              <Badge className="bg-[#1D9E75] text-white text-xs mt-1">Email Verified</Badge>
             </div>
           </div>
           <div className="mt-4 p-3 bg-[#0F2D5E]/5 dark:bg-white/5 rounded-lg flex items-center justify-between">
@@ -186,12 +190,20 @@ export function ProfileClient({ profile, hasPin }: Props) {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="info">
-        <TabsList className="grid grid-cols-3">
+      <Tabs defaultValue={initialTab}>
+        <TabsList className="grid grid-cols-4">
           <TabsTrigger value="info">Info</TabsTrigger>
           <TabsTrigger value="password">Password</TabsTrigger>
           <TabsTrigger value="pin">PIN</TabsTrigger>
+          <TabsTrigger value="kyc">KYC</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="kyc">
+          <KycPanel
+            status={profile.kycStatus}
+            rejectionReason={profile.kycEvents[0]?.reason}
+          />
+        </TabsContent>
 
         <TabsContent value="info">
           <Card>

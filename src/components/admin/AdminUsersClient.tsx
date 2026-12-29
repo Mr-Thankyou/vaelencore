@@ -16,8 +16,11 @@ interface User {
   accountNumber: string;
   balance: number;
   role: string;
+  isActive: boolean;
+  kycStatus: string;
   isRestricted: boolean;
   isSuspended: boolean;
+  isInvited: boolean;
   createdAt: Date | string;
 }
 
@@ -87,10 +90,18 @@ export function AdminUsersClient({ users }: Props) {
                       <Badge className="bg-amber-500 flex items-center gap-1 w-fit mx-auto">
                         <ShieldAlert className="h-3 w-3" />Restricted
                       </Badge>
+                    ) : !user.isActive ? (
+                      <Badge variant="secondary" className="w-fit mx-auto">Inactive</Badge>
                     ) : (
                       <Badge className="bg-[#1D9E75] flex items-center gap-1 w-fit mx-auto">
                         <CheckCircle className="h-3 w-3" />Active
                       </Badge>
+                    )}
+                    {user.isInvited && (
+                      <Badge variant="outline" className="mt-1">Invited</Badge>
+                    )}
+                    {user.kycStatus === "pending" && (
+                      <Badge variant="outline" className="mt-1">KYC pending</Badge>
                     )}
                   </td>
                   <td className="py-3 text-xs text-gray-500">{formatDate(user.createdAt)}</td>
@@ -123,6 +134,9 @@ export function AdminUsersClient({ users }: Props) {
                   <Badge variant={user.role === "admin" ? "default" : "secondary"}>{user.role}</Badge>
                   {user.isSuspended && <Badge variant="destructive">Suspended</Badge>}
                   {user.isRestricted && !user.isSuspended && <Badge className="bg-amber-500">Restricted</Badge>}
+                  {!user.isActive && <Badge variant="secondary">Inactive</Badge>}
+                  {user.isInvited && <Badge variant="outline">Invited</Badge>}
+                  {user.kycStatus === "pending" && <Badge variant="outline">KYC pending</Badge>}
                 </div>
               </div>
             </Link>

@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Inter, Google_Sans_Flex } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionProvider } from "next-auth/react";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+const googleSansFlex = Google_Sans_Flex({
+  variable: "--font-google-sans",
   subsets: ["latin"],
 });
 
@@ -28,7 +33,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body
+        className={`${inter.variable} ${googleSansFlex.variable} ${geistMono.variable} antialiased pb-8`}
+      >
         <SessionProvider>
           <ThemeProvider
             attribute="class"
@@ -37,6 +44,7 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             {children}
+
             <Toaster richColors position="top-right" />
           </ThemeProvider>
         </SessionProvider>

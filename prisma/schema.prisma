@@ -7,6 +7,19 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Typed into the simulated KYC form
+type KycDetails {
+  name        String
+  dateOfBirth String
+  phone       String
+  email       String
+  address     String
+  // Empty for submissions made before these fields existed.
+  taxId       String?
+  idType      String?
+  idExpires   String?
+}
+
 model User {
   id                  String        @id @default(auto()) @map("_id") @db.ObjectId
   name                String
@@ -17,12 +30,22 @@ model User {
   verificationToken   String?
   resetPasswordToken  String?
   resetPasswordExpiry DateTime?
+  // SHA-256 of the emailed token. Set only until an admin-created user picks a password.
+  // Not @unique: MongoDB would treat every empty value as a duplicate.
+  inviteTokenHash     String?
+  inviteExpiry        DateTime?
   profileImage        String?
   phone               String?
   address             String?
   accountNumber       String        @unique
   balance             Float         @default(0)
   pin                 String?
+  isActive            Boolean       @default(true)
+  // Defaults to verified so accounts created before KYC existed count as verified.
+  // registerUser sets "not_started" explicitly for new accounts.
+  kycStatus           String        @default("verified")
+  kycDetails          KycDetails?
+  kycEvents           KycEvent[]
   isRestricted        Boolean       @default(false)
   isSuspended         Boolean       @default(false)
   isLoginRestricted   Boolean       @default(false)
@@ -50,6 +73,16 @@ model Transaction {
   balanceAfterTransaction Float
   isGenerated             Boolean  @default(false)
   createdAt               DateTime @default(now())
+}
+
+model KycEvent {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id])
+  action      String
+  reason      String?
+  reviewer    String?
+  createdAt   DateTime @default(now())
 }
 
 model Beneficiary {

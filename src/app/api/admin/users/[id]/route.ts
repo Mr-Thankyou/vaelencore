@@ -36,6 +36,6 @@ export async function PATCH(
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
 
-  const result = await updateUser(id, parsed.data);
+  const result = await updateUser(id, parsed.data, session.user.email ?? session.user.id);
   return NextResponse.json(result);
 }

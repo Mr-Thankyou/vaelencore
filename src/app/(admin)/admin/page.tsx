@@ -5,11 +5,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, Activity, DollarSign, ShieldAlert } from "lucide-react";
 
 export default async function AdminPage() {
-  const [userCount, txCount, restricted, suspended] = await Promise.all([
+  const [userCount, txCount, restricted, suspended, inactive, notInGoodStanding] = await Promise.all([
     prisma.user.count({ where: { role: "user" } }),
     prisma.transaction.count(),
     prisma.user.count({ where: { isRestricted: true } }),
     prisma.user.count({ where: { isSuspended: true } }),
+    prisma.user.count({ where: { isActive: false } }),
+    // One query, so a user with several flags is only subtracted once
+    prisma.user.count({
+      where: {
+        role: "user",
+        OR: [{ isRestricted: true }, { isSuspended: true }, { isActive: false }],
+      },
+    }),
   ]);
 
   const totalBalance = await prisma.user.aggregate({ _sum: { balance: true } });
@@ -52,7 +60,11 @@ export default async function AdminPage() {
           <CardContent className="space-y-3">
             <div className="flex justify-between items-center py-2 border-b dark:border-gray-800">
               <span className="text-sm text-gray-600">Active Users</span>
-              <span className="font-semibold text-[#1D9E75]">{userCount - restricted - suspended}</span>
+              <span className="font-semibold text-[#1D9E75]">{userCount - notInGoodStanding}</span>
+            </div>
+            <div className="flex justify-between items-center py-2 border-b dark:border-gray-800">
+              <span className="text-sm text-gray-600">Inactive Accounts</span>
+              <span className="font-semibold text-gray-500">{inactive}</span>
             </div>
             <div className="flex justify-between items-center py-2 border-b dark:border-gray-800">
               <span className="text-sm text-gray-600">Restricted Accounts</span>
