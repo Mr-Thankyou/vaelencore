@@ -69,6 +69,7 @@ function LoginForm() {
           toast.error("Invalid email or password.");
         }
       } else {
+        sessionStorage.setItem("justLoggedIn", "1");
         toast.success("Welcome back!");
         router.push("/dashboard");
         router.refresh();

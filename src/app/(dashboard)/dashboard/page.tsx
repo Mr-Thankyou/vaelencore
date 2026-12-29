@@ -6,6 +6,8 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { InactiveAccountDialog } from "@/components/shared/InactiveAccountDialog";
+import { getInactiveAccountMailto } from "@/lib/inactive-email";
 import Link from "next/link";
 import {
   ArrowDownLeft,
@@ -57,6 +59,9 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {user && !user.isActive && (
+        <InactiveAccountDialog mailtoHref={getInactiveAccountMailto(user.name, user.accountNumber)} />
+      )}
       <div>
         <h1 className="text-2xl font-bold text-[#0F2D5E] dark:text-white">
           Welcome back, {user?.name?.split(" ")[0]}

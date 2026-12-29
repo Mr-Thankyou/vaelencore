@@ -7,8 +7,7 @@ import { prisma } from "@/lib/db";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Mail } from "lucide-react";
-
-const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
+import { getInactiveAccountMailto } from "@/lib/inactive-email";
 
 export default async function TransferPage() {
   const session = await auth();
@@ -18,11 +17,13 @@ export default async function TransferPage() {
 
   const account = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { isActive: true, kycStatus: true },
+    select: { isActive: true, kycStatus: true, name: true, accountNumber: true },
   });
   if (!account) redirect("/login");
 
   if (!account.isActive) {
+    const mailtoHref = getInactiveAccountMailto(account.name, account.accountNumber);
+
     return (
       <Card className="max-w-xl mx-auto">
         <CardContent className="py-8 text-center space-y-2">
@@ -31,9 +32,9 @@ export default async function TransferPage() {
             You can still view your account, but you can&apos;t send or receive
             money while it is inactive.
           </p>
-          {SUPPORT_EMAIL && (
+          {mailtoHref && (
             <Button asChild className="mt-4 bg-[#0F2D5E] hover:bg-[#0a1f42] text-white">
-              <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Inactive Account")}`}>
+              <a href={mailtoHref}>
                 <Mail className="mr-2 h-4 w-4" />
                 Email Customer Care
               </a>
