@@ -11,6 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+// Lets the dashboard finish loading first, so the opening animation runs smoothly.
+const OPEN_DELAY_MS = 600;
 const AUTO_CLOSE_MS = 7000;
 
 export function InactiveAccountDialog({ mailtoHref }: { mailtoHref: string | null }) {
@@ -23,7 +25,7 @@ export function InactiveAccountDialog({ mailtoHref }: { mailtoHref: string | nul
         sessionStorage.removeItem("justLoggedIn");
         setOpen(true);
       }
-    }, 0);
+    }, OPEN_DELAY_MS);
     return () => clearTimeout(timer);
   }, []);
 
